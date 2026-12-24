@@ -1,8 +1,10 @@
 <?xml version='1.0' standalone='yes'?>
-<PLUGIN name="root.access" author="eisean2" version="2026.12.23v" pluginURL="https://raw.githubusercontent.com/eisean2/root.access/main/root.access.plg" support="https://github.com/eisean2/root.access/issues" launch="Settings/RootAccessSettings" icon="root.access.png" min="7.3.0">
+<PLUGIN name="root.access" author="eisean2" version="2026.12.24" pluginURL="https://raw.githubusercontent.com/eisean2/root.access/main/root.access.plg" support="https://github.com/eisean2/root.access/issues" launch="Settings/RootAccessSettings" icon="root.access.png" min="7.3.0">
 
 <CHANGES>
-###2026.12.23v
+###2026.12.24
+- Phones and narrow windows get the prompt and alert messages in a slim bar under the header
+- Works with Unraid's white, gray and azure themes too
 - Section titles are commands on Main, Shares, Docker, VMs, Plugins and Tools too
 - File type box in the file browser matches the theme
 - Unraid can check for new versions
@@ -70,7 +72,7 @@ if (($ra['ENABLE'] ?? 'yes') == 'yes' && !is_file('/boot/config/plugins/root.acc
 <link type="text/css" rel="stylesheet" href="<?autov("$raDir/theme.css")?>">
 <script>
 window.rootAccess = <?=json_encode(['icon' => $raMark, 'text' => trim($ra['TEXT'] ?? '') ?: 'ROOT ACCESS', 'pace' => ['slow' => 1.75, 'fast' => .55][$ra['SPEED'] ?? ''] ?? 1, 'show' => $ra['SAVERSHOW'] ?? 'both', 'hold' => max(0,(int)($ra['HOLD'] ?? 12)), 'redDown' => ($ra['REDDOWN'] ?? 'yes') == 'yes', 'redNote' => $ra['REDNOTE'] ?? 'alert', 'redDash' => ($ra['REDDASH'] ?? 'yes') == 'yes', 'host' => _var($var,'NAME','unraid'), 'rain' => $raRain, 'facts' => $raFacts, 'idle' => max(0,(int)($ra['SAVER'] ?? 5)), 'boot' => $ra['BOOT'] ?? 'yes', 'red' => ($ra['ALARM'] ?? 'yes') == 'yes', 'prompt' => ($ra['PROMPT'] ?? 'yes') == 'yes', 'need' => ($ra['ATTENTION'] ?? 'yes') == 'yes', 'cmd' => ($ra['TITLES'] ?? 'command') == 'command', 'ps' => ($ra['DOCKERPS'] ?? 'yes') == 'yes', 'color' => $ra['COLOR'] ?? 'green', 'word' => ($ra['WORD'] ?? 'yes') == 'yes'], JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE)?>;
-document.documentElement.classList.add(<?=json_encode($raHead == 'banner' ? 'ra-banner' : ($raHead == 'plain' ? 'ra-plain' : 'ra-rain'))?><?=['dim' => ",'ra-dim'", 'full' => ''][$ra['ICONS'] ?? 'tint'] ?? ",'ra-tint'"?><?=($ra['COLOR'] ?? 'green') == 'cyan' ? ",'ra-cyan'" : ''?><?=($ra['DOCKERPS'] ?? 'yes') == 'yes' ? ",'ra-ps'" : ''?><?=($ra['TITLES'] ?? 'command') == 'command' ? ",'ra-cmd'" : ''?>);
+document.documentElement.classList.add(<?=json_encode($raHead == 'banner' ? 'ra-banner' : ($raHead == 'plain' ? 'ra-plain' : 'ra-rain'))?><?=['dim' => ",'ra-dim'", 'full' => ''][$ra['ICONS'] ?? 'tint'] ?? ",'ra-tint'"?><?=($ra['WORD'] ?? 'yes') == 'yes' ? ",'ra-worded'" : ''?><?=($ra['COLOR'] ?? 'green') == 'cyan' ? ",'ra-cyan'" : ''?><?=($ra['DOCKERPS'] ?? 'yes') == 'yes' ? ",'ra-ps'" : ''?><?=($ra['TITLES'] ?? 'command') == 'command' ? ",'ra-cmd'" : ''?>);
 </script>
 <script src="<?autov("$raDir/theme.js")?>"></script>
 <script src="<?autov("$raDir/fx.js")?>"></script>
@@ -575,7 +577,40 @@ unraid-header-os-version [class*="bg-orange"]:hover,unraid-header-os-version [cl
 #ra-out .ra-neo>:first-child{flex:none;width:112px}
 #ra-out .ra-neo svg,#ra-out .ra-neo img{width:100%;display:block}
 #ra-out .ra-hot{color:#ffb65c}
-@media(max-width:1100px){#ra-word,#ra-word.ra-has{display:none}}
+/* phones and narrow windows: the prompt becomes a slim bar under the header */
+@media(max-width:1100px){
+html.ra-worded #header{margin-bottom:34px}
+#ra-word,#ra-word.ra-has{display:flex;align-items:center;gap:8px;left:0;right:0;top:100%;transform:none;height:34px;min-width:0!important;box-sizing:border-box;padding:0 10px;text-align:left;background:#02070a;border:0;border-bottom:1px solid var(--ra-line)}
+#ra-word b{display:none}
+#ra-word .ra-mark{flex:none;width:24px;height:24px}
+#ra-word .ra-ps1,#ra-word button.ra-ps1,#ra-word.ra-has .ra-ps1{flex:1;min-width:0;height:34px;margin:0;padding:0 2px;line-height:34px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ra-red #ra-word{background:#2a0d12;border-color:#ff4d5e}
+.ra-red #ra-word .ra-ps1[data-say]{display:flex;align-items:center;white-space:normal}
+.ra-red #ra-word .ra-ps1[data-say]::before{font-size:12px;line-height:15px}
+.ra-red #ra-word .ra-ps1[data-say]::after{display:none}
+.Theme--sidebar #ra-word{left:64px}
+#ra-prompt input#ra-in{font-size:16px}
+#ra-prompt{padding:12px 12px 14px}
+}
+@media(max-width:600px){
+#ra-out .ra-row{gap:8px;font-size:12px;grid-template-columns:minmax(0,1.3fr) minmax(0,.8fr) minmax(0,1.3fr) minmax(0,.7fr)}
+#ra-out .ra-neo>:first-child{width:64px}
+#ra-out .ra-neo{gap:12px}
+#ra-out .ra-neo b{min-width:10ch}
+.Theme--sidebar #ra-prompt{left:calc(50% + 32px);width:calc(100vw - 80px)}
+}
+
+/* gray and azure: menu down the left side */
+html:root:is(.Theme--azure,.Theme--gray){--gray-150:#06202a;--theme-azure--gray-100:#1f6475;--theme-azure--gray-150:#051a21;--theme-azure--gray-200:#041318;--theme-azure--gray-300:#1f6475;--theme-azure--gray-800:#021014;--theme-azure--cyan-400:#1f6475;--theme-azure--cyan-700:#1f6475;--theme-gray--black-alt:#02070a;--theme-gray--cyan-300:#1f6475;--theme-gray--cyan-400:#1f6475;--theme-gray--cyan-500:#1f6475;--theme-gray--cyan-600:#1f6475;--theme-gray--cyan-700:#1f6475;--theme-gray--cyan-900:#041318;--theme-gray--green-900:#041318;--alt-background-color:#031116;--alt-border-color:#1f6475;--dashboard-background-color:#041318;--dashboard-border-color:#1f6475;--table-alt-border-color:#0f343e;--dynamix-tablesorter-tbody-row-border-color:#0f343e;--dynamix-tablesorter-thead-th-bg-color:#06202a;--dynamix-tablesorter-thead-row-border-color:#1f6475;--focus-input-background-color:#06202a;--focus-input-border-color:#37e6ff;--button-border:#37e6ff;--button-background:#02070a}
+.Theme--sidebar #menu{border-bottom:0;border-right:1px solid var(--ra-line)}
+.Theme--sidebar .nav-item{border-bottom-color:#0f343e}
+.Theme--sidebar .nav-item a{color:#8fb9bf}
+.Theme--sidebar .nav-item:hover,.Theme--sidebar .nav-item:hover a,.Theme--sidebar .nav-item.active,.Theme--sidebar .nav-item.active a{color:#fff;background:#0d3a47;border-bottom-color:#0f343e}
+.Theme--sidebar .nav-item.active{box-shadow:inset 3px 0 0 var(--ra-cyan)}
+.Theme--sidebar .nav-item.active a{background:none}
+.Theme--sidebar div.title{padding-left:10px;padding-right:10px;letter-spacing:.5px}
+.Theme--sidebar #header>:has(.usage-bar){position:static}
+@media(min-width:1101px){.Theme--sidebar.ra-worded #header .usage-bar{left:270px;bottom:1rem;width:12rem}}
 
 /* menu */
 #menu{border-bottom:1px solid var(--ra-line);background:#031116}

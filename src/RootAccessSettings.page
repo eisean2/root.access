@@ -1,0 +1,241 @@
+Menu="UserPreferences"
+Title="Root Access"
+Icon="root.access.png"
+Tag="root.access.png"
+---
+<?
+$ra = parse_plugin_cfg('root.access');
+include_once "$docroot/plugins/root.access/icons.php";
+$raPic = ra_custom();
+$raNow = $ra['ICON'] ?? 'root';
+if ($raNow == 'custom' && !$raPic) $raNow = 'root';
+$raTile = fn($key, $name, $pic, $hide = false) => "<label class='ra-tile'".($hide ? ' hidden' : '')." title='$name'><input type='radio' name='ICON' value='$key'".($raNow == $key ? ' checked' : '')."><span>$pic</span><em>$name</em></label>";
+$raTiles = '';
+foreach ($raIcons as $raKey => $raOne) $raTiles .= $raTile($raKey, _($raOne[0]), ra_icon($raKey));
+$raTiles .= $raTile('custom', _('My picture'), "<img alt='' src='".($raPic ? '/plugins/root.access/custom.png?v='.filemtime($raPic) : '')."'>", !$raPic);
+$raTiles .= $raTile('none', _('None'), '');
+?>
+<style>
+.ra-pick{display:inline-flex;flex-wrap:wrap;gap:10px;max-width:860px}
+.ra-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:84px;padding:10px 4px 8px;box-sizing:border-box;cursor:pointer;background:#02070a;color:#d3f3f5;border:1px solid #1f6475}
+.ra-tile[hidden]{display:none}
+.ra-tile input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.ra-tile span{display:block;width:52px;height:52px}
+.ra-tile svg,.ra-tile img{display:block;width:52px;height:52px;object-fit:contain}
+.ra-tile em{font-style:normal;font-size:11px;line-height:1.2;text-align:center}
+.ra-tile:hover{border-color:#37e6ff}
+.ra-tile:has(input:checked){border-color:#37e6ff;background:#0d3a47;box-shadow:0 0 12px #37e6ff66}
+.ra-tile:has(input:focus-visible){outline:2px solid #fff;outline-offset:2px}
+#ra-said:not(:empty){margin-left:12px}
+</style>
+<form markdown="1" method="POST" action="/update.php" target="progressFrame">
+<input type="hidden" name="#file" value="root.access/root.access.cfg">
+
+<div class="title"><span class="left"><i class="fa fa-paint-brush title"></i>_(Look)_</span></div>
+
+_(Theme)_:
+: <select name="ENABLE">
+  <?=mk_option($ra['ENABLE'], 'yes', _('On'))?>
+  <?=mk_option($ra['ENABLE'], 'no', _('Off'))?>
+  </select>
+
+_(Header)_:
+: <select name="HEADER">
+  <?=mk_option($ra['HEADER'], 'rain', _('Code rain'))?>
+  <?=mk_option($ra['HEADER'], 'banner', _('My own banner'))?>
+  <?=mk_option($ra['HEADER'], 'plain', _('Plain black'))?>
+  </select>
+
+_(Show the header text)_:
+: <select name="WORD">
+  <?=mk_option($ra['WORD'], 'yes', _('Yes'))?>
+  <?=mk_option($ra['WORD'], 'no', _('No'))?>
+  </select>
+
+_(Header text)_:
+: <input type="text" name="TEXT" id="ra-text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="ROOT ACCESS" value="<?=htmlspecialchars($ra['TEXT'] ?? '')?>">
+
+> Up to 24 characters, used in the header and on the login page. Leave it empty for ROOT ACCESS. Quotes and other symbols that Unraid cannot save are removed as you type.
+
+_(Icon next to the header text)_:
+: <span class="ra-pick"><?=$raTiles?></span>
+
+&nbsp;
+: <input type="button" id="ra-up" value="_(Upload a picture)_"><input type="file" id="ra-file" class="lock" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden><span id="ra-said" role="status"></span>
+
+> Also used on the login page. Any PNG, JPG, WebP or SVG works; it is shrunk to 256 pixels and kept on the boot drive.
+
+_(Rain and prompt color)_:
+: <select name="COLOR">
+  <?=mk_option($ra['COLOR'], 'green', _('Green (Matrix)'))?>
+  <?=mk_option($ra['COLOR'], 'cyan', _('Cyan (Tron)'))?>
+  </select>
+
+_(Amount of rain)_:
+: <select name="RAIN">
+  <?=mk_option($ra['RAIN'], '30', _('Light'))?>
+  <?=mk_option($ra['RAIN'], '60', _('Medium'))?>
+  <?=mk_option($ra['RAIN'], '95', _('Heavy'))?>
+  </select>
+
+_(Rain speed)_:
+: <select name="SPEED">
+  <?=mk_option($ra['SPEED'], 'slow', _('Slow'))?>
+  <?=mk_option($ra['SPEED'], 'normal', _('Normal'))?>
+  <?=mk_option($ra['SPEED'], 'fast', _('Fast'))?>
+  </select>
+
+_(Login page)_:
+: <select name="LOGIN">
+  <?=mk_option($ra['LOGIN'], 'yes', _('Root Access look'))?>
+  <?=mk_option($ra['LOGIN'], 'no', _('Normal Unraid look'))?>
+  </select>
+
+<div class="title"><span class="left"><i class="fa fa-tachometer title"></i>_(Dashboard)_</span></div>
+
+_(Section titles)_:
+: <select name="TITLES">
+  <?=mk_option($ra['TITLES'], 'command', _('Commands'))?>
+  <?=mk_option($ra['TITLES'], 'plain', _('Plain names'))?>
+  </select>
+
+> On the Dashboard and the other main pages. Point at a command to see the plain name.
+
+_(Containers)_:
+: <select name="DOCKERPS">
+  <?=mk_option($ra['DOCKERPS'], 'yes', _('docker ps list'))?>
+  <?=mk_option($ra['DOCKERPS'], 'no', _('Icons'))?>
+  </select>
+
+_(App and folder icons)_:
+: <select name="ICONS">
+  <?=mk_option($ra['ICONS'], 'tint', _('Cyan'))?>
+  <?=mk_option($ra['ICONS'], 'dim', _('Toned down'))?>
+  <?=mk_option($ra['ICONS'], 'full', _('Full color'))?>
+  </select>
+
+> Cyan and toned down go back to full color when you point at an icon. The icons themselves are not changed.
+
+_(Needs attention panel)_:
+: <select name="ATTENTION">
+  <?=mk_option($ra['ATTENTION'], 'yes', _('Show when something is wrong'))?>
+  <?=mk_option($ra['ATTENTION'], 'no', _('Off'))?>
+  </select>
+
+<div class="title"><span class="left"><i class="fa fa-magic title"></i>_(Effects)_</span></div>
+
+_(Working prompt in the header)_:
+: <select name="PROMPT">
+  <?=mk_option($ra['PROMPT'], 'yes', _('On'))?>
+  <?=mk_option($ra['PROMPT'], 'no', _('Off'))?>
+  </select>
+
+_(Startup sequence)_:
+: <select name="BOOT">
+  <?=mk_option($ra['BOOT'], 'yes', _('Once a day'))?>
+  <?=mk_option($ra['BOOT'], 'tab', _('Every new browser tab'))?>
+  <?=mk_option($ra['BOOT'], 'no', _('Off'))?>
+  </select>
+
+_(Screensaver)_:
+: <select name="SAVER">
+  <?=mk_option($ra['SAVER'], '0', _('Off'))?>
+  <?=mk_option($ra['SAVER'], '2', _('After 2 minutes'))?>
+  <?=mk_option($ra['SAVER'], '5', _('After 5 minutes'))?>
+  <?=mk_option($ra['SAVER'], '10', _('After 10 minutes'))?>
+  <?=mk_option($ra['SAVER'], '30', _('After 30 minutes'))?>
+  </select>
+
+_(Screensaver shows)_:
+: <select name="SAVERSHOW">
+  <?=mk_option($ra['SAVERSHOW'], 'both', _('Clock and server status'))?>
+  <?=mk_option($ra['SAVERSHOW'], 'clock', _('Clock'))?>
+  <?=mk_option($ra['SAVERSHOW'], 'status', _('Server status'))?>
+  <?=mk_option($ra['SAVERSHOW'], 'rain', _('Only rain'))?>
+  </select>
+
+> A new problem still shows its message on the screensaver, whichever you pick.
+
+<div class="title"><span class="left"><i class="fa fa-bell title"></i>_(Alerts)_</span></div>
+
+_(Turn red when something breaks)_:
+: <select name="ALARM">
+  <?=mk_option($ra['ALARM'], 'yes', _('On'))?>
+  <?=mk_option($ra['ALARM'], 'no', _('Off'))?>
+  </select>
+
+> Off turns off everything in this section.
+
+_(Containers that go down)_:
+: <select name="REDDOWN">
+  <?=mk_option($ra['REDDOWN'], 'yes', _('On'))?>
+  <?=mk_option($ra['REDDOWN'], 'no', _('Off'))?>
+  </select>
+
+> Only containers set to autostart. Checked every 2 minutes while an Unraid page is open.
+
+_(Unraid notifications)_:
+: <select name="REDNOTE">
+  <?=mk_option($ra['REDNOTE'], 'alert', _('Alerts'))?>
+  <?=mk_option($ra['REDNOTE'], 'warning', _('Alerts and warnings'))?>
+  <?=mk_option($ra['REDNOTE'], 'no', _('Off'))?>
+  </select>
+
+> Needs Browser ticked for them in Settings, Notifications.
+
+_(New problems on the Dashboard)_:
+: <select name="REDDASH">
+  <?=mk_option($ra['REDDASH'], 'yes', _('On'))?>
+  <?=mk_option($ra['REDDASH'], 'no', _('Off'))?>
+  </select>
+
+> Drives running hot, filling up or failing a health check, seen while the Dashboard is open. Needs the needs attention panel.
+
+_(Stay red for)_:
+: <select name="HOLD">
+  <?=mk_option($ra['HOLD'], '12', _('12 seconds'))?>
+  <?=mk_option($ra['HOLD'], '30', _('30 seconds'))?>
+  <?=mk_option($ra['HOLD'], '60', _('1 minute'))?>
+  <?=mk_option($ra['HOLD'], '0', _('Until I click the header'))?>
+  </select>
+
+&nbsp;
+: <input type="submit" name="#apply" value="_(Apply)_"><input type="button" value="_(Done)_" onclick="done()">
+
+</form>
+<script>
+/* Unraid saves settings between plain quotes, so keep out anything that would break the file */
+$('#ra-text').on('input change', function () {
+  var t = this.value.replace(/[^\p{L}\p{N} ._:\/@#+!'-]/gu, '');
+  if (t !== this.value) this.value = t;
+});
+$('#ra-up').on('click', function () { $('#ra-file').trigger('click'); });
+$('#ra-file').on('change', function () {
+  var f = this.files[0], said = $('#ra-said'), box = this;
+  if (!f) return;
+  var bad = function (t) { said.text(t || "_(That file did not work. Use a PNG, JPG or SVG picture.)_"); };
+  said.text("_(Saving)_...");
+  var url = URL.createObjectURL(f), img = new Image();
+  img.onerror = function () { URL.revokeObjectURL(url); bad(); };
+  img.onload = function () {
+    var w = img.naturalWidth || 256, h = img.naturalHeight || 256, k = 256 / Math.max(w, h), c = document.createElement('canvas'), out;
+    c.width = Math.max(1, Math.round(w * k));
+    c.height = Math.max(1, Math.round(h * k));
+    try {
+      var g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, c.width, c.height);
+      out = c.toDataURL('image/png').split(',')[1];
+    } catch (e) { return bad(); }
+    URL.revokeObjectURL(url);
+    $.post('/plugins/root.access/upload.php', {image: out, csrf_token: csrf_token}, null, 'json').done(function () {
+      var tile = $('input[name=ICON][value=custom]').closest('.ra-tile');
+      tile.prop('hidden', false).find('img').attr('src', '/plugins/root.access/custom.png?v=' + Date.now());
+      tile.find('input').prop('checked', true).trigger('change');
+      said.text("_(Uploaded. Press Apply to use it.)_");
+    }).fail(function (r) { bad(r.responseJSON && r.responseJSON.error); });
+  };
+  img.src = url;
+  box.value = '';
+});
+</script>

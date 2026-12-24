@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<title>Root Access</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#0B2A33"/><stop offset="1" stop-color="#03080C"/></radialGradient>
+<filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g stroke="#00FF9C" stroke-width="2" fill="#00FF9C" opacity="0.28">
+<path fill="none" d="M96 0V70L126 100M160 0V40M416 0V70L386 100M352 0V40M96 512V442L126 412M160 512V472M416 512V442L386 412M352 512V472"/>
+<circle cx="160" cy="44" r="4"/><circle cx="352" cy="44" r="4"/><circle cx="160" cy="468" r="4"/><circle cx="352" cy="468" r="4"/>
+</g>
+<g fill="none" stroke="#1FE4FF" stroke-linecap="round" filter="url(#glow)">
+<circle cx="256" cy="256" r="196" stroke-width="10" stroke-dasharray="270 38"/>
+<circle cx="256" cy="256" r="170" stroke-width="2" opacity="0.6"/>
+</g>
+<g fill="none" stroke="#00FF9C" stroke-linecap="square" filter="url(#glow)">
+<path stroke-width="28" d="M196 156L166 330M276 156L246 330M140 212H304M132 278H296"/>
+<path stroke-width="28" d="M314 344H384"/>
+</g>
+</svg>

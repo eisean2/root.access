@@ -1,0 +1,14 @@
+<Plugin>
+  <Name>Root Access</Name>
+  <PluginURL>https://raw.githubusercontent.com/eisean2/root.access/main/root.access.plg</PluginURL>
+  <PluginAuthor>eisean2</PluginAuthor>
+  <Support>https://github.com/eisean2/root.access/issues</Support>
+  <Project>https://github.com/eisean2/root.access</Project>
+  <Overview>A black, cyan and green terminal look for the whole web page, with code rain in the header, a working prompt, a screensaver, and a header that turns red when something breaks. It adds one line to the login page to load its look there, which can be turned off and is taken out when you remove the plugin. Unraid® is a trademark of Lime Technology, Inc. Not affiliated.</Overview>
+  <Category>Tools:Utilities</Category>
+  <Icon>https://raw.githubusercontent.com/eisean2/root.access/main/images/icon.png</Icon>
+  <License>MIT</License>
+  <Screenshot>https://raw.githubusercontent.com/eisean2/root.access/main/images/dash.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/eisean2/root.access/main/images/prompt.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/eisean2/root.access/main/images/login.png</Screenshot>
+</Plugin>
