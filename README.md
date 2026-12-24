@@ -58,7 +58,7 @@ The prompt only looks and opens things. Nothing you type in it is run as a comma
 
 ## Settings
 
-**Settings > User Preferences > Root Access.** Header text and icon, rain color, amount and speed, what turns the header red and for how long, and an off switch for each extra.
+**Settings > User Preferences > Root Access.** Header text and icon, Unraid logo colors, rain color, amount and speed, what turns the header red and for how long, and an off switch for each extra.
 
 ![Settings](images/settings.png)
 

@@ -1,8 +1,9 @@
 <?xml version='1.0' standalone='yes'?>
-<PLUGIN name="root.access" author="eisean2" version="2026.12.24" pluginURL="https://raw.githubusercontent.com/eisean2/root.access/main/root.access.plg" support="https://github.com/eisean2/root.access/issues" launch="Settings/RootAccessSettings" icon="root.access.png" min="7.3.0">
+<PLUGIN name="root.access" author="eisean2" version="2026.12.24a" pluginURL="https://raw.githubusercontent.com/eisean2/root.access/main/root.access.plg" support="https://github.com/eisean2/root.access/issues" launch="Settings/RootAccessSettings" icon="root.access.png" min="7.3.0">
 
 <CHANGES>
-###2026.12.24
+###2026.12.24a
+- The Unraid logo keeps its own colors; a new setting matches it to the theme
 - Phones and narrow windows get the prompt and alert messages in a slim bar under the header
 - Works with Unraid's white, gray and azure themes too
 - Section titles are commands on Main, Shares, Docker, VMs, Plugins and Tools too
@@ -72,7 +73,7 @@ if (($ra['ENABLE'] ?? 'yes') == 'yes' && !is_file('/boot/config/plugins/root.acc
 <link type="text/css" rel="stylesheet" href="<?autov("$raDir/theme.css")?>">
 <script>
 window.rootAccess = <?=json_encode(['icon' => $raMark, 'text' => trim($ra['TEXT'] ?? '') ?: 'ROOT ACCESS', 'pace' => ['slow' => 1.75, 'fast' => .55][$ra['SPEED'] ?? ''] ?? 1, 'show' => $ra['SAVERSHOW'] ?? 'both', 'hold' => max(0,(int)($ra['HOLD'] ?? 12)), 'redDown' => ($ra['REDDOWN'] ?? 'yes') == 'yes', 'redNote' => $ra['REDNOTE'] ?? 'alert', 'redDash' => ($ra['REDDASH'] ?? 'yes') == 'yes', 'host' => _var($var,'NAME','unraid'), 'rain' => $raRain, 'facts' => $raFacts, 'idle' => max(0,(int)($ra['SAVER'] ?? 5)), 'boot' => $ra['BOOT'] ?? 'yes', 'red' => ($ra['ALARM'] ?? 'yes') == 'yes', 'prompt' => ($ra['PROMPT'] ?? 'yes') == 'yes', 'need' => ($ra['ATTENTION'] ?? 'yes') == 'yes', 'cmd' => ($ra['TITLES'] ?? 'command') == 'command', 'ps' => ($ra['DOCKERPS'] ?? 'yes') == 'yes', 'color' => $ra['COLOR'] ?? 'green', 'word' => ($ra['WORD'] ?? 'yes') == 'yes'], JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE)?>;
-document.documentElement.classList.add(<?=json_encode($raHead == 'banner' ? 'ra-banner' : ($raHead == 'plain' ? 'ra-plain' : 'ra-rain'))?><?=['dim' => ",'ra-dim'", 'full' => ''][$ra['ICONS'] ?? 'tint'] ?? ",'ra-tint'"?><?=($ra['WORD'] ?? 'yes') == 'yes' ? ",'ra-worded'" : ''?><?=($ra['COLOR'] ?? 'green') == 'cyan' ? ",'ra-cyan'" : ''?><?=($ra['DOCKERPS'] ?? 'yes') == 'yes' ? ",'ra-ps'" : ''?><?=($ra['TITLES'] ?? 'command') == 'command' ? ",'ra-cmd'" : ''?>);
+document.documentElement.classList.add(<?=json_encode($raHead == 'banner' ? 'ra-banner' : ($raHead == 'plain' ? 'ra-plain' : 'ra-rain'))?><?=['dim' => ",'ra-dim'", 'full' => ''][$ra['ICONS'] ?? 'tint'] ?? ",'ra-tint'"?><?=($ra['WORD'] ?? 'yes') == 'yes' ? ",'ra-worded'" : ''?><?=($ra['LOGO'] ?? 'normal') == 'theme' ? ",'ra-logo'" : ''?><?=($ra['COLOR'] ?? 'green') == 'cyan' ? ",'ra-cyan'" : ''?><?=($ra['DOCKERPS'] ?? 'yes') == 'yes' ? ",'ra-ps'" : ''?><?=($ra['TITLES'] ?? 'command') == 'command' ? ",'ra-cmd'" : ''?>);
 </script>
 <script src="<?autov("$raDir/theme.js")?>"></script>
 <script src="<?autov("$raDir/fx.js")?>"></script>
@@ -149,6 +150,12 @@ _(Icon next to the header text)_:
 : <input type="button" id="ra-up" value="_(Upload a picture)_"><input type="file" id="ra-file" class="lock" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden><span id="ra-said" role="status"></span>
 
 > Also used on the login page. Any PNG, JPG, WebP or SVG works; it is shrunk to 256 pixels and kept on the boot drive.
+
+_(Unraid logo)_:
+: <select name="LOGO">
+  <?=mk_option($ra['LOGO'], 'normal', _('Unraid colors'))?>
+  <?=mk_option($ra['LOGO'], 'theme', _('Match the theme'))?>
+  </select>
 
 _(Rain and prompt color)_:
 : <select name="COLOR">
@@ -478,6 +485,7 @@ REDNOTE="alert"
 REDDASH="yes"
 HOLD="12"
 ICON="root"
+LOGO="normal"
 ]]></INLINE>
 </FILE>
 
@@ -527,7 +535,9 @@ html.ra-rain #header.image,html.ra-plain #header.image{background-image:none}
 #header>unraid-user-profile{position:static;z-index:auto}
 #UserProfile>div:first-child,#UserProfile>div:first-child *{white-space:nowrap}
 #UserProfile figure{background:#06202a!important;box-shadow:inset 0 0 0 2px #37e6ff,0 0 12px #37e6ff66}
-unraid-header-os-version img{filter:hue-rotate(172deg) saturate(1.1) brightness(1.5)}
+/* Unraid's own logo keeps its own colors unless the setting says otherwise */
+.ra-logo unraid-header-os-version img{filter:hue-rotate(172deg) saturate(1.1) brightness(1.5)}
+html:not(.ra-logo) #header .logo{color:#e22828}
 unraid-header-os-version [class*="bg-orange"]{color:#ffb65c!important;background:#160d03!important;border:1px solid var(--ra-orange)!important;border-radius:0!important}
 unraid-header-os-version [class*="bg-orange"]:hover,unraid-header-os-version [class*="bg-orange"]:focus{color:#fff!important;box-shadow:0 0 12px #ffa03380!important}
 #ra-rain{position:absolute!important;inset:0;width:100%;height:100%;z-index:0!important;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,#0004 0 230px,#000 330px calc(100% - 380px),#0003 calc(100% - 290px));mask-image:linear-gradient(90deg,#0004 0 230px,#000 330px calc(100% - 380px),#0003 calc(100% - 290px))}

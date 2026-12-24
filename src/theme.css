@@ -34,7 +34,9 @@ html.ra-rain #header.image,html.ra-plain #header.image{background-image:none}
 #header>unraid-user-profile{position:static;z-index:auto}
 #UserProfile>div:first-child,#UserProfile>div:first-child *{white-space:nowrap}
 #UserProfile figure{background:#06202a!important;box-shadow:inset 0 0 0 2px #37e6ff,0 0 12px #37e6ff66}
-unraid-header-os-version img{filter:hue-rotate(172deg) saturate(1.1) brightness(1.5)}
+/* Unraid's own logo keeps its own colors unless the setting says otherwise */
+.ra-logo unraid-header-os-version img{filter:hue-rotate(172deg) saturate(1.1) brightness(1.5)}
+html:not(.ra-logo) #header .logo{color:#e22828}
 unraid-header-os-version [class*="bg-orange"]{color:#ffb65c!important;background:#160d03!important;border:1px solid var(--ra-orange)!important;border-radius:0!important}
 unraid-header-os-version [class*="bg-orange"]:hover,unraid-header-os-version [class*="bg-orange"]:focus{color:#fff!important;box-shadow:0 0 12px #ffa03380!important}
 #ra-rain{position:absolute!important;inset:0;width:100%;height:100%;z-index:0!important;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,#0004 0 230px,#000 330px calc(100% - 380px),#0003 calc(100% - 290px));mask-image:linear-gradient(90deg,#0004 0 230px,#000 330px calc(100% - 380px),#0003 calc(100% - 290px))}

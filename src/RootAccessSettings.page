@@ -65,6 +65,12 @@ _(Icon next to the header text)_:
 
 > Also used on the login page. Any PNG, JPG, WebP or SVG works; it is shrunk to 256 pixels and kept on the boot drive.
 
+_(Unraid logo)_:
+: <select name="LOGO">
+  <?=mk_option($ra['LOGO'], 'normal', _('Unraid colors'))?>
+  <?=mk_option($ra['LOGO'], 'theme', _('Match the theme'))?>
+  </select>
+
 _(Rain and prompt color)_:
 : <select name="COLOR">
   <?=mk_option($ra['COLOR'], 'green', _('Green (Matrix)'))?>

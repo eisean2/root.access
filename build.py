@@ -8,6 +8,7 @@ o=f'''<?xml version='1.0' standalone='yes'?>
 
 <CHANGES>
 ###{V}
+- The Unraid logo keeps its own colors; a new setting matches it to the theme
 - Phones and narrow windows get the prompt and alert messages in a slim bar under the header
 - Works with Unraid's white, gray and azure themes too
 - Section titles are commands on Main, Shares, Docker, VMs, Plugins and Tools too
