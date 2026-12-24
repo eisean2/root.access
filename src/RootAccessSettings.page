@@ -6,6 +6,7 @@ Tag="root.access.png"
 <?
 $ra = parse_plugin_cfg('root.access');
 include_once "$docroot/plugins/root.access/icons.php";
+include_once "$docroot/plugins/root.access/looks.php";
 $raPic = ra_custom();
 $raNow = $ra['ICON'] ?? 'root';
 if ($raNow == 'custom' && !$raPic) $raNow = 'root';
@@ -14,17 +15,32 @@ $raTiles = '';
 foreach ($raIcons as $raKey => $raOne) $raTiles .= $raTile($raKey, _($raOne[0]), ra_icon($raKey));
 $raTiles .= $raTile('custom', _('My picture'), "<img alt='' src='".($raPic ? '/plugins/root.access/custom.png?v='.filemtime($raPic) : '')."'>", !$raPic);
 $raTiles .= $raTile('none', _('None'), '');
+$raOn = ra_look($ra);
+$raSets = '';
+if ($raOn == 'ice') $raLooks['ice'] = [_('Default, cyan rain')];
+foreach ($raLooks as $raKey => $raOne) {
+  $raC = ra_colors($raKey);
+  $raSets .= "<label class='ra-tile ra-look-tile' title='{$raOne[0]}'><input type='radio' name='LOOK' value='$raKey'".($raOn == $raKey ? ' checked' : '')."><span style='background:{$raC['panel']};border-color:{$raC['frame']}'><b style='color:{$raC['accent']}'>~#</b><i style='background:{$raC['frame']}'></i><i style='background:{$raC['ink']}'></i><i style='background:{$raC['line']}'></i></span><em>"._($raOne[0])."</em></label>";
+}
 ?>
 <style>
+<?=ra_look_css($raOn)?>
+
 .ra-pick{display:inline-flex;flex-wrap:wrap;gap:10px;max-width:860px}
-.ra-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:84px;padding:10px 4px 8px;box-sizing:border-box;cursor:pointer;background:#02070a;color:#d3f3f5;border:1px solid #1f6475}
+.ra-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:84px;padding:10px 4px 8px;box-sizing:border-box;cursor:pointer;background:var(--ra-bg);color:var(--ra-ink);border:1px solid var(--ra-line)}
 .ra-tile[hidden]{display:none}
 .ra-tile input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
 .ra-tile span{display:block;width:52px;height:52px}
 .ra-tile svg,.ra-tile img{display:block;width:52px;height:52px;object-fit:contain}
+.ra-tile.ra-look-tile{width:104px}
+.ra-look-tile>span{box-sizing:border-box;width:84px;height:52px;padding:7px 9px;border:1px solid;text-align:left;line-height:1}
+.ra-look-tile b{display:block;margin-bottom:7px;font:400 13px/1 monospace}
+.ra-look-tile i{display:block;height:3px;margin-top:4px}
+.ra-look-tile i:nth-of-type(2){width:75%}
+.ra-look-tile i:nth-of-type(3){width:50%}
 .ra-tile em{font-style:normal;font-size:11px;line-height:1.2;text-align:center}
-.ra-tile:hover{border-color:#37e6ff}
-.ra-tile:has(input:checked){border-color:#37e6ff;background:#0d3a47;box-shadow:0 0 12px #37e6ff66}
+.ra-tile:hover{border-color:var(--ra-frame)}
+.ra-tile:has(input:checked){border-color:var(--ra-frame);background:var(--ra-pick);box-shadow:0 0 12px color-mix(in srgb,var(--ra-frame) 40%,transparent)}
 .ra-tile:has(input:focus-visible){outline:2px solid #fff;outline-offset:2px}
 #ra-said:not(:empty){margin-left:12px}
 </style>
@@ -38,6 +54,11 @@ _(Theme)_:
   <?=mk_option($ra['ENABLE'], 'yes', _('On'))?>
   <?=mk_option($ra['ENABLE'], 'no', _('Off'))?>
   </select>
+
+_(Colors)_:
+: <span class="ra-pick ra-looks"><?=$raSets?></span><input type="hidden" name="COLOR" value="">
+
+> Changes every page, the login page, rain, graphs and icons. Green, orange and red keep their meaning in all of them.
 
 _(Header)_:
 : <select name="HEADER">
@@ -69,12 +90,6 @@ _(Unraid logo)_:
 : <select name="LOGO">
   <?=mk_option($ra['LOGO'], 'normal', _('Unraid colors'))?>
   <?=mk_option($ra['LOGO'], 'theme', _('Match the theme'))?>
-  </select>
-
-_(Rain and prompt color)_:
-: <select name="COLOR">
-  <?=mk_option($ra['COLOR'], 'green', _('Green (Matrix)'))?>
-  <?=mk_option($ra['COLOR'], 'cyan', _('Cyan (Tron)'))?>
   </select>
 
 _(Amount of rain)_:
@@ -115,12 +130,12 @@ _(Containers)_:
 
 _(App and folder icons)_:
 : <select name="ICONS">
-  <?=mk_option($ra['ICONS'], 'tint', _('Cyan'))?>
+  <?=mk_option($ra['ICONS'], 'tint', _('Match the theme'))?>
   <?=mk_option($ra['ICONS'], 'dim', _('Toned down'))?>
   <?=mk_option($ra['ICONS'], 'full', _('Full color'))?>
   </select>
 
-> Cyan and toned down go back to full color when you point at an icon. The icons themselves are not changed.
+> The first two go back to full color when you point at an icon. The icons themselves are not changed.
 
 _(Needs attention panel)_:
 : <select name="ATTENTION">

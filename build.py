@@ -8,6 +8,7 @@ o=f'''<?xml version='1.0' standalone='yes'?>
 
 <CHANGES>
 ###{V}
+- Nine color looks to pick from, used everywhere: pages, login, rain, graphs, icons and notifications
 - The Unraid logo keeps its own colors; a new setting matches it to the theme
 - Phones and narrow windows get the prompt and alert messages in a slim bar under the header
 - Works with Unraid's white, gray and azure themes too
@@ -53,7 +54,7 @@ mkdir -p {P}/images {P}/icons /boot/config/plugins/root.access
 </INLINE>
 </FILE>
 '''
-for n in ['RootAccess.page','RootAccessSettings.page','icons.php','upload.php','cmd.php','default.cfg','README.md','theme.css','theme.js','fx.js','prompt.js','login.inc','OFL-mono.txt','OFL-display.txt']:
+for n in ['RootAccess.page','RootAccessSettings.page','icons.php','looks.php','upload.php','cmd.php','default.cfg','README.md','theme.css','theme.js','fx.js','prompt.js','login.inc','OFL-mono.txt','OFL-display.txt']:
     t=open(S+n).read(); assert ']]>' not in t
     o+=f'\n<FILE Name="{P}/{n}">\n<INLINE><![CDATA[\n{t.strip()}\n]]></INLINE>\n</FILE>\n'
 o+=f'\n<FILE Name="{P}/images/root.access.png" Type="base64">\n<INLINE>\n{b64("root.access.png")}\n</INLINE>\n</FILE>\n'

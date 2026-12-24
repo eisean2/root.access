@@ -1,22 +1,25 @@
 /* Root Access: header effects only. Nothing here can take a click. */
 document.addEventListener('DOMContentLoaded', function () {
   'use strict';
+  var cfg = window.rootAccess || {}, P = cfg.colors || {};
+  /* a color with some see-through, for the canvases */
+  cfg.see = function (h, a) { return 'rgba(' + [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }).join(',') + ',' + a + ')'; };
   /* Dashboard graphs: Unraid sets these colors in its own script, so swap them there */
   try {
-    if (Array.isArray(window.colors)) ['#37e6ff', '#0a2830', '#3dff8b', '#8f7bff', '#ffa033', '#ff6b79', '#d3f3f5'].forEach(function (c, i) { window.colors[i] = c; });
+    if (Array.isArray(window.colors)) [P.frame, P.track, '#3dff8b', '#8f7bff', '#ffa033', '#ff6b79', P.ink].forEach(function (c, i) { window.colors[i] = c; });
     if (typeof window.fontColor === 'function') {
       var base = window.fontColor, swap = {'#4f8a10': '#7dffb0', '#e68a00': '#ffb65c', '#f0000c': '#ff8a95'};
       window.fontColor = function () { var c = base.apply(this, arguments); return swap[c] || c; };
     }
-    [[window.cpuchart, ['#37e6ff']], [window.netchart, ['#3dff8b', '#37e6ff']]].forEach(function (p) {
+    [[window.cpuchart, [P.frame]], [window.netchart, ['#3dff8b', P.frame]]].forEach(function (p) {
       if (!p[0]) return;
-      p[0].options.grid.strokeStyle = '#0f343e';
-      p[0].options.labels.fillStyle = '#d3f3f5';
-      p[0].seriesSet.forEach(function (s, i) { s.options.strokeStyle = p[1][i] || '#37e6ff'; s.options.lineWidth = 1.5; });
+      p[0].options.grid.strokeStyle = P.faint;
+      p[0].options.labels.fillStyle = P.ink;
+      p[0].seriesSet.forEach(function (s, i) { s.options.strokeStyle = p[1][i] || P.frame; s.options.lineWidth = 1.5; });
     });
   } catch (e) { console.warn('Root Access: dashboard colors skipped', e); }
 
-  var head = document.getElementById('header'), cfg = window.rootAccess || {};
+  var head = document.getElementById('header');
   if (!head) return;
   var still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -25,32 +28,32 @@ document.addEventListener('DOMContentLoaded', function () {
     var H = window.Highcharts;
     if (H && H.Chart && H.setOptions && H.merge && document.getElementById('sys')) {
       var pal = {
-        sys: [['#b3273a', '#a85808', '#14804a', '#1a6f82'], 'df -h'],
-        cpu: [['#37e6ff', '#ffa033', '#3dff8b'], 'top'],
+        sys: [['#b3273a', '#a85808', '#14804a', P.fill2], 'df -h'],
+        cpu: [[P.frame, '#ffa033', '#3dff8b'], 'top'],
         ram: [null, 'free -h'],
-        com: [['#3dff8b', '#37e6ff'], 'ifstat'],
-        hdd: [['#3dff8b', '#37e6ff'], 'iostat']
+        com: [['#3dff8b', P.frame], 'ifstat'],
+        hdd: [['#3dff8b', P.frame], 'iostat']
       };
       if (window.memcolor) {
-        var mc = {'Free': '#0f4452', 'Cached': '#2a8296', 'ZFS cache': '#ffa033', 'Docker': '#8f7bff', 'VM': '#3dff8b', 'System': '#37e6ff'};
+        var mc = {'Free': P.fill1, 'Cached': P.fill3, 'ZFS cache': '#ffa033', 'Docker': '#8f7bff', 'VM': '#3dff8b', 'System': P.frame};
         Object.keys(mc).forEach(function (k) { window.memcolor[k] = mc[k]; });
       }
       var setO = H.setOptions, Plain = H.Chart, skin = {
-        chart: {backgroundColor: '#041318', borderWidth: 1, borderColor: '#1f6475', borderRadius: 0},
-        title: {style: {color: '#eaffff', fontWeight: 'bold'}},
-        subtitle: {style: {color: '#8fb9bf'}},
+        chart: {backgroundColor: P.panel, borderWidth: 1, borderColor: P.line, borderRadius: 0},
+        title: {style: {color: P.bright, fontWeight: 'bold'}},
+        subtitle: {style: {color: P.dim}},
         plotOptions: {area: {fillOpacity: .3, lineWidth: 2, states: {hover: {lineWidth: 2}}}, bar: {borderRadius: 0}},
-        xAxis: {lineColor: '#1f6475', tickColor: '#1f6475', labels: {style: {color: '#8fb9bf'}}},
-        yAxis: {gridLineColor: '#0f343e', labels: {style: {color: '#8fb9bf'}}},
-        tooltip: {backgroundColor: 'rgba(2,7,10,.95)', borderWidth: 1, borderColor: '#37e6ff', borderRadius: 0},
-        legend: {itemStyle: {color: '#d3f3f5'}, itemHoverStyle: {color: '#37e6ff'}, itemHiddenStyle: {color: '#6f9da4'}}
+        xAxis: {lineColor: P.line, tickColor: P.line, labels: {style: {color: P.dim}}},
+        yAxis: {gridLineColor: P.faint, labels: {style: {color: P.dim}}},
+        tooltip: {backgroundColor: P.bg, borderWidth: 1, borderColor: P.frame, borderRadius: 0},
+        legend: {itemStyle: {color: P.ink}, itemHoverStyle: {color: P.frame}, itemHiddenStyle: {color: P.off}}
       };
       H.setOptions = function (o) { return setO.call(this, H.merge(o, skin)); };
       H.Chart = function (o, done) {
         var p = o && o.chart && pal[o.chart.renderTo];
         if (p) {
           if (p[0]) o.colors = p[0];
-          if (cfg.cmd && o.title) o.title.text = '<span style="color:#7dffb0">~#</span> ' + p[1];
+          if (cfg.cmd && o.title) o.title.text = '<span style="color:' + P.accent + '">~#</span> ' + p[1];
         }
         return new Plain(o, done);
       };
@@ -59,11 +62,34 @@ document.addEventListener('DOMContentLoaded', function () {
   } catch (e) { console.warn('Root Access: stats colors skipped', e); }
 
   /* color tables for tinted icons: plain, flipped (light tiles become dark ones), and three to suit other icon sets */
-  if (document.documentElement.classList.contains('ra-tint')) {
+  if (P.frame) {
     var tint = document.createElement('div');
     tint.setAttribute('aria-hidden', 'true');
     tint.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-    tint.innerHTML = '<svg width="0" height="0"><filter id="ra-i-duo" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".05 .13 .85"/><feFuncG type="table" tableValues=".36 .75 1"/><feFuncB type="table" tableValues=".44 .85 1"/></feComponentTransfer></filter><filter id="ra-i-flip" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".6 .16 .03 .03 .05"/><feFuncG type="table" tableValues="1 .72 .23 .17 .30"/><feFuncB type="table" tableValues="1 .82 .29 .22 .37"/></feComponentTransfer></filter><filter id="ra-i-pale" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".6 .6 .14 .03 .04"/><feFuncG type="table" tableValues="1 1 .6 .17 .24"/><feFuncB type="table" tableValues="1 1 .7 .22 .3"/></feComponentTransfer></filter><filter id="ra-i-dark" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".03 .03 .2 .75"/><feFuncG type="table" tableValues=".15 .2 .8 1"/><feFuncB type="table" tableValues=".2 .26 .9 1"/></feComponentTransfer></filter><filter id="ra-i-glow" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".02 .03 .05 .1 .8"/><feFuncG type="table" tableValues=".1 .2 .28 .42 1"/><feFuncB type="table" tableValues=".14 .26 .34 .52 1"/></feComponentTransfer></filter></svg>';
+    /* the default look has hand-picked tables; the others are worked out from their own colors */
+    var rgb = function (h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16) / 255; }); };
+    var mix = function (a, b, t) { return a.map(function (v, i) { return v + (b[i] - v) * t; }); };
+    var F = rgb(P.frame), B = rgb(P.bg), W = [1, 1, 1], K = [0, 0, 0], own = cfg.look !== 'default' && cfg.look !== 'ice';
+    var tables = own ? {
+      duo: [mix(B, F, .4), mix(F, K, .12), mix(F, W, .85)],
+      flip: [mix(F, W, .6), mix(F, K, .15), mix(B, F, .24), mix(B, F, .17), mix(B, F, .32)],
+      pale: [mix(F, W, .6), mix(F, W, .55), mix(B, F, .62), mix(B, F, .17), mix(B, F, .26)],
+      dark: [mix(B, F, .14), mix(B, F, .2), mix(F, K, .1), mix(F, W, .75)],
+      glow: [mix(B, F, .1), mix(B, F, .22), mix(B, F, .32), mix(B, F, .5), mix(F, W, .8)]
+    } : {
+      duo: [[.05, .36, .44], [.13, .75, .85], [.85, 1, 1]],
+      flip: [[.6, 1, 1], [.16, .72, .82], [.03, .23, .29], [.03, .17, .22], [.05, .3, .37]],
+      pale: [[.6, 1, 1], [.6, 1, 1], [.14, .6, .7], [.03, .17, .22], [.04, .24, .3]],
+      dark: [[.03, .15, .2], [.03, .2, .26], [.2, .8, .9], [.75, 1, 1]],
+      glow: [[.02, .1, .14], [.03, .2, .26], [.05, .28, .34], [.1, .42, .52], [.8, 1, 1]]
+    };
+    /* Unraid's logo runs from dark to light orange, so it gets the look's own dark to light */
+    tables.logo = [mix(F, K, .55), mix(F, K, .3), F, mix(F, W, .25), W];
+    tint.innerHTML = '<svg width="0" height="0">' + Object.keys(tables).map(function (n) {
+      return '<filter id="ra-i-' + n + '" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer>' + ['R', 'G', 'B'].map(function (c, i) {
+        return '<feFunc' + c + ' type="table" tableValues="' + tables[n].map(function (v) { return v[i].toFixed(3); }).join(' ') + '"/>';
+      }).join('') + '</feComponentTransfer></filter>';
+    }).join('') + '</svg>';
     document.body.appendChild(tint);
   }
 
@@ -223,8 +249,9 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   if (cfg.rain > 0) {
-    var cv = document.createElement('canvas'), g = cv.getContext('2d'), drops = [], size = 15, glyphs = '0123456789ABCDEF<>/|:;+*=#$', timer = 0, ink = cfg.color === 'cyan' ? ['#1fa9c0', '#eaffff'] : ['#22c96a', '#d8ffe8'];
+    var cv = document.createElement('canvas'), g = cv.getContext('2d'), drops = [], size = 15, glyphs = '0123456789ABCDEF<>/|:;+*=#$', timer = 0, ink = [P.rain, P.spark];
     cfg.ink = ink;
+    cfg.pit = cfg.see(P.pit, .14);
     cv.id = 'ra-rain';
     cv.setAttribute('aria-hidden', 'true');
     head.insertBefore(cv, head.firstChild);
@@ -236,7 +263,7 @@ document.addEventListener('DOMContentLoaded', function () {
       for (var k = 0; k < 24; k++) step();
     };
     var step = function () {
-      g.fillStyle = 'rgba(1,4,5,.14)';
+      g.fillStyle = cfg.pit;
       g.fillRect(0, 0, cv.width, cv.height);
       g.font = '14px clear-sans,monospace';
       for (var i = 0; i < drops.length; i++) {

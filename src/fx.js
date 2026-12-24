@@ -50,8 +50,8 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     var step = function () {
       if (document.hidden) return;
-      var ink = opt.ink || cfg.ink || ['#22c96a', '#d8ffe8'];
-      g.fillStyle = 'rgba(1,4,5,.09)';
+      var ink = opt.ink || cfg.ink || [cfg.colors.rain, cfg.colors.spark];
+      g.fillStyle = cfg.see(cfg.colors.pit, .09);
       g.fillRect(0, 0, cv.width, cv.height);
       g.font = '17px clear-sans,monospace';
       for (var i = 0; i < drops.length; i++) {
@@ -168,7 +168,7 @@ document.addEventListener('DOMContentLoaded', function () {
     clearTimeout(cool);
     cool = 0;
     try { sessionStorage.removeItem('ra-red'); } catch (e) {}
-    if (cfg.ink && usual) { cfg.ink[0] = usual[0]; cfg.ink[1] = usual[1]; }
+    if (cfg.ink && usual) { cfg.ink[0] = usual[0]; cfg.ink[1] = usual[1]; cfg.pit = cfg.see(cfg.colors.pit, .14); }
     document.documentElement.classList.remove('ra-red', 'ra-held');
     if (line) line.removeAttribute('data-say');
     /* the screensaver keeps the message up until someone comes back */
@@ -179,7 +179,12 @@ document.addEventListener('DOMContentLoaded', function () {
     what = String(what);
     if (what.length > 80) what = what.slice(0, 78).trim() + '\u2026';
     var root = document.documentElement, line = document.querySelector('#ra-word .ra-ps1');
-    if (cfg.ink) { cfg.ink[0] = '#ff4d5e'; cfg.ink[1] = '#ffd7db'; }
+    if (cfg.ink) {
+      cfg.ink[0] = cfg.loud ? '#ffb3ba' : '#ff4d5e';
+      cfg.ink[1] = cfg.loud ? '#ffffff' : '#ffd7db';
+      /* where the rain is red already, the whole header fills with red instead */
+      if (cfg.loud) cfg.pit = cfg.see('#4a0713', .2);
+    }
     if (ends === undefined) ends = cfg.hold ? Date.now() + cfg.hold * 1000 : 0;
     /* kept for this tab, so moving to another page does not lose it */
     store(tab, 'ra-red', JSON.stringify({what: what, ends: ends}));

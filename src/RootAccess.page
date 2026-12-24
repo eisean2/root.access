@@ -8,6 +8,8 @@ $ra = parse_plugin_cfg('root.access');
 $raDir = '/plugins/root.access';
 if (($ra['ENABLE'] ?? 'yes') == 'yes' && !is_file('/boot/config/plugins/root.access/off')):
   include_once "$docroot$raDir/icons.php";
+  include_once "$docroot$raDir/looks.php";
+  $raLook = ra_look($ra);
   $raIcon = $ra['ICON'] ?? 'root';
   if ($raIcon == 'custom' && !ra_custom()) $raIcon = 'root';
   $raMark = $raIcon == 'none' ? '' : ($raIcon == 'custom' ? '<img src="'.$raDir.'/custom.png?v='.filemtime(ra_custom()).'" alt="">' : ra_icon($raIcon));
@@ -18,10 +20,11 @@ if (($ra['ENABLE'] ?? 'yes') == 'yes' && !is_file('/boot/config/plugins/root.acc
   $raFacts = ['version' => _var($var,'version'), 'array' => _var($var,'fsState'), 'uptime' => intdiv($raUp,86400).' days, '.intdiv($raUp%86400,3600).' hours', 'parity' => $raBad ? 'needs a look' : ($raErr ? "valid, last check found $raErr errors" : 'valid'), 'parityOk' => !$raBad && !$raErr];
   $raRain = $raHead == 'rain' ? max(0, min(100, (int)($ra['RAIN'] ?? 60))) : 0;
 ?>
+<style><?=ra_look_css($raLook)?></style>
 <link type="text/css" rel="stylesheet" href="<?autov("$raDir/theme.css")?>">
 <script>
-window.rootAccess = <?=json_encode(['icon' => $raMark, 'text' => trim($ra['TEXT'] ?? '') ?: 'ROOT ACCESS', 'pace' => ['slow' => 1.75, 'fast' => .55][$ra['SPEED'] ?? ''] ?? 1, 'show' => $ra['SAVERSHOW'] ?? 'both', 'hold' => max(0,(int)($ra['HOLD'] ?? 12)), 'redDown' => ($ra['REDDOWN'] ?? 'yes') == 'yes', 'redNote' => $ra['REDNOTE'] ?? 'alert', 'redDash' => ($ra['REDDASH'] ?? 'yes') == 'yes', 'host' => _var($var,'NAME','unraid'), 'rain' => $raRain, 'facts' => $raFacts, 'idle' => max(0,(int)($ra['SAVER'] ?? 5)), 'boot' => $ra['BOOT'] ?? 'yes', 'red' => ($ra['ALARM'] ?? 'yes') == 'yes', 'prompt' => ($ra['PROMPT'] ?? 'yes') == 'yes', 'need' => ($ra['ATTENTION'] ?? 'yes') == 'yes', 'cmd' => ($ra['TITLES'] ?? 'command') == 'command', 'ps' => ($ra['DOCKERPS'] ?? 'yes') == 'yes', 'color' => $ra['COLOR'] ?? 'green', 'word' => ($ra['WORD'] ?? 'yes') == 'yes'], JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE)?>;
-document.documentElement.classList.add(<?=json_encode($raHead == 'banner' ? 'ra-banner' : ($raHead == 'plain' ? 'ra-plain' : 'ra-rain'))?><?=['dim' => ",'ra-dim'", 'full' => ''][$ra['ICONS'] ?? 'tint'] ?? ",'ra-tint'"?><?=($ra['WORD'] ?? 'yes') == 'yes' ? ",'ra-worded'" : ''?><?=($ra['LOGO'] ?? 'normal') == 'theme' ? ",'ra-logo'" : ''?><?=($ra['COLOR'] ?? 'green') == 'cyan' ? ",'ra-cyan'" : ''?><?=($ra['DOCKERPS'] ?? 'yes') == 'yes' ? ",'ra-ps'" : ''?><?=($ra['TITLES'] ?? 'command') == 'command' ? ",'ra-cmd'" : ''?>);
+window.rootAccess = <?=json_encode(['look' => $raLook, 'colors' => ra_colors($raLook), 'loud' => ra_loud($raLook), 'icon' => $raMark, 'text' => trim($ra['TEXT'] ?? '') ?: 'ROOT ACCESS', 'pace' => ['slow' => 1.75, 'fast' => .55][$ra['SPEED'] ?? ''] ?? 1, 'show' => $ra['SAVERSHOW'] ?? 'both', 'hold' => max(0,(int)($ra['HOLD'] ?? 12)), 'redDown' => ($ra['REDDOWN'] ?? 'yes') == 'yes', 'redNote' => $ra['REDNOTE'] ?? 'alert', 'redDash' => ($ra['REDDASH'] ?? 'yes') == 'yes', 'host' => _var($var,'NAME','unraid'), 'rain' => $raRain, 'facts' => $raFacts, 'idle' => max(0,(int)($ra['SAVER'] ?? 5)), 'boot' => $ra['BOOT'] ?? 'yes', 'red' => ($ra['ALARM'] ?? 'yes') == 'yes', 'prompt' => ($ra['PROMPT'] ?? 'yes') == 'yes', 'need' => ($ra['ATTENTION'] ?? 'yes') == 'yes', 'cmd' => ($ra['TITLES'] ?? 'command') == 'command', 'ps' => ($ra['DOCKERPS'] ?? 'yes') == 'yes', 'word' => ($ra['WORD'] ?? 'yes') == 'yes'], JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE)?>;
+document.documentElement.classList.add(<?=json_encode($raHead == 'banner' ? 'ra-banner' : ($raHead == 'plain' ? 'ra-plain' : 'ra-rain'))?><?=['dim' => ",'ra-dim'", 'full' => ''][$ra['ICONS'] ?? 'tint'] ?? ",'ra-tint'"?><?=($ra['WORD'] ?? 'yes') == 'yes' ? ",'ra-worded'" : ''?><?=($ra['LOGO'] ?? 'normal') == 'theme' ? ",'ra-logo'" : ''?><?=$raLook != 'default' && $raLook != 'ice' ? ",'ra-look'" : ''?><?=ra_loud($raLook) ? ",'ra-loud'" : ''?><?=($ra['DOCKERPS'] ?? 'yes') == 'yes' ? ",'ra-ps'" : ''?><?=($ra['TITLES'] ?? 'command') == 'command' ? ",'ra-cmd'" : ''?>);
 </script>
 <script src="<?autov("$raDir/theme.js")?>"></script>
 <script src="<?autov("$raDir/fx.js")?>"></script>
