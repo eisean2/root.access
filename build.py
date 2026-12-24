@@ -8,6 +8,8 @@ o=f'''<?xml version='1.0' standalone='yes'?>
 
 <CHANGES>
 ###{V}
+- Search suggestions on the Apps page match the theme
+- Unraid's message banners sit at the bottom of the window instead of covering the header text
 - Nine color looks to pick from, used everywhere: pages, login, rain, graphs, icons and notifications
 - The Unraid logo keeps its own colors; a new setting matches it to the theme
 - Phones and narrow windows get the prompt and alert messages in a slim bar under the header

@@ -1,8 +1,10 @@
 <?xml version='1.0' standalone='yes'?>
-<PLUGIN name="root.access" author="eisean2" version="2026.12.24b" pluginURL="https://raw.githubusercontent.com/eisean2/root.access/main/root.access.plg" support="https://github.com/eisean2/root.access/issues" launch="Settings/RootAccessSettings" icon="root.access.png" min="7.3.0">
+<PLUGIN name="root.access" author="eisean2" version="2026.12.24c" pluginURL="https://raw.githubusercontent.com/eisean2/root.access/main/root.access.plg" support="https://github.com/eisean2/root.access/issues" launch="Settings/RootAccessSettings" icon="root.access.png" min="7.3.0">
 
 <CHANGES>
-###2026.12.24b
+###2026.12.24c
+- Search suggestions on the Apps page match the theme
+- Unraid's message banners sit at the bottom of the window instead of covering the header text
 - Nine color looks to pick from, used everywhere: pages, login, rain, graphs, icons and notifications
 - The Unraid logo keeps its own colors; a new setting matches it to the theme
 - Phones and narrow windows get the prompt and alert messages in a slim bar under the header
@@ -884,9 +886,12 @@ span.dfm_filter i{color:var(--ra-frame)}
 html:root{--gui-search-search-box-text-color:var(--ra-bright);--gui-search-search-box-background-color:var(--ra-bg);--dynamix-awesomplete-text-color:var(--ra-ink);--dynamix-awesomplete-list-bg-color:var(--ra-panel);--dynamix-awesomplete-list-bg-from-color:var(--ra-panel);--dynamix-awesomplete-list-border-color:var(--ra-frame);--dynamix-awesomplete-list-shadow-color:color-mix(in srgb,var(--ra-frame) 35%,transparent);--dynamix-awesomplete-list-before-bg-color:var(--ra-panel);--dynamix-awesomplete-list-item-hover-bg-color:var(--ra-pick);--dynamix-awesomplete-list-item-hover-text-color:#fff;--dynamix-awesomplete-list-item-selected-bg-color:var(--ra-pick);--dynamix-awesomplete-list-item-selected-text-color:#fff;--dynamix-awesomplete-mark-bg-color:transparent;--dynamix-awesomplete-mark-hover-bg-color:transparent;--dynamix-awesomplete-mark-selected-bg-color:transparent}
 #guiSearchBoxSpan input#guiSearchBox{color:var(--ra-bright)!important;caret-color:var(--ra-glow);background:var(--ra-bg)!important;border:1px solid var(--ra-frame)!important;border-radius:0;outline:0!important;box-shadow:0 0 14px color-mix(in srgb,var(--ra-frame) 35%,transparent)}
 #guiSearchBoxSpan:after{color:var(--ra-frame)}
-.awesomplete>ul{border-radius:0;font-family:clear-sans,monospace}
-.awesomplete>ul:before{border-color:var(--ra-frame)!important}
-.awesomplete mark{color:var(--ra-accent)!important}
+html .awesomplete{color:var(--ra-ink)}
+html .awesomplete>ul{border-radius:0;font-family:clear-sans,monospace;background:var(--ra-panel)!important;border:1px solid var(--ra-frame)!important;box-shadow:0 0 14px color-mix(in srgb,var(--ra-frame) 35%,transparent)!important}
+html .awesomplete>ul:before{background:var(--ra-panel)!important;border-color:var(--ra-frame)!important}
+html .awesomplete>ul>li{color:var(--ra-ink)!important}
+html .awesomplete>ul>li:hover,html .awesomplete>ul>li[aria-selected="true"]{background:var(--ra-pick)!important;color:#fff!important}
+html .awesomplete mark{background:transparent!important;color:var(--ra-accent)!important}
 
 /* notifications panel and Unraid's other newer panels: they read their colors from these */
 .unapi{--primary:var(--ra-h-frame)!important;--primary-foreground:196 82% 4%!important;--ring:var(--ra-h-frame)!important;--background:var(--ra-h-bg)!important;--foreground:var(--ra-h-ink)!important;--card:var(--ra-h-panel)!important;--card-foreground:var(--ra-h-ink)!important;--popover:var(--ra-h-panel)!important;--popover-foreground:var(--ra-h-ink)!important;--muted:var(--ra-h-raised)!important;--muted-foreground:var(--ra-h-dim)!important;--secondary:var(--ra-h-track)!important;--secondary-foreground:var(--ra-h-ink)!important;--accent:var(--ra-h-pick)!important;--accent-foreground:0 0% 100%!important;--border:var(--ra-h-line)!important;--input:var(--ra-h-raised)!important;--destructive:354 100% 71%!important;--destructive-foreground:196 82% 4%!important;
@@ -901,6 +906,7 @@ html:root{--gui-search-search-box-text-color:var(--ra-bright);--gui-search-searc
 .unapi [role=dialog] [class*="divide-"]>*{border-color:var(--ra-line)!important}
 .ra-title+br{display:none}
 .upgrade_notice,.ca_element_notice{color:#ffd9a8;border-radius:0}
+@media(min-width:1101px){.ra-worded .upgrade_notice,.ra-worded .ca_element_notice{top:auto;bottom:4rem}}
 .upgrade_notice.done{color:#7dffb0}
 .upgrade_notice.alert{color:#ffb3ba}
 #footer{border-top:1px solid var(--ra-line)}
