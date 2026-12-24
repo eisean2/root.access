@@ -1,0 +1,2253 @@
+<?xml version='1.0' standalone='yes'?>
+<PLUGIN name="root.access" author="eisean2" version="2026.12.23v" pluginURL="https://raw.githubusercontent.com/eisean2/root.access/main/root.access.plg" support="https://github.com/eisean2/root.access/issues" launch="Settings/RootAccessSettings" icon="root.access.png" min="7.3.0">
+
+<CHANGES>
+###2026.12.23v
+- Section titles are commands on Main, Shares, Docker, VMs, Plugins and Tools too
+- File type box in the file browser matches the theme
+- Unraid can check for new versions
+- App and folder icons match the theme, with full color when you point at them
+- The prompt knows ls, cd, df, free, top, uptime, tail, neofetch and history
+- Search box, notifications panel and every pop-up menu match the theme
+- Icon next to the header text and on the login page, with a picker and upload
+- New settings: header text, rain speed, screensaver content, what turns it red and for how long
+- Settings page is grouped
+- Usage bars show their colors again
+- Screensaver, startup sequence, red alert when something breaks, login page look, hidden extras
+- The header prompt works: click it, or press the ` key
+- Needs attention is one slim line
+- System Stats graphs match the theme
+- Pop-up menus are readable
+- GPU panel title matches the rest
+- New needs attention panel on the Dashboard
+- Containers with updates are orange and counted again
+- Dashboard titles are commands, with the plain name on hover
+- Containers on the Dashboard show as a docker ps list with filters
+- Dashboard bars look the same as the bars on Main
+- Dashboard graphs, percentages and folder icons match the theme
+- Update Available is a dark button with an orange outline
+- New setting: rain and prompt color, green or cyan
+- Unraid Connect icon matches the theme
+- Uptime and license stay on one line
+- Dark app icons get a thin light edge
+- Mixed autostart shows in orange
+- Header text is easier to read over the code rain
+
+###2026.12.23
+- First version
+</CHANGES>
+
+<!-- clear out any older copy, keep the settings folder -->
+<FILE Run="/bin/bash">
+<INLINE>
+rm -rf /usr/local/emhttp/plugins/root.access
+mkdir -p /usr/local/emhttp/plugins/root.access/images /usr/local/emhttp/plugins/root.access/icons /boot/config/plugins/root.access
+</INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/RootAccess.page">
+<INLINE><![CDATA[
+Menu="Buttons:999"
+Title="Root Access"
+Icon="terminal"
+Link="ra-none"
+---
+<?
+$ra = parse_plugin_cfg('root.access');
+$raDir = '/plugins/root.access';
+if (($ra['ENABLE'] ?? 'yes') == 'yes' && !is_file('/boot/config/plugins/root.access/off')):
+  include_once "$docroot$raDir/icons.php";
+  $raIcon = $ra['ICON'] ?? 'root';
+  if ($raIcon == 'custom' && !ra_custom()) $raIcon = 'root';
+  $raMark = $raIcon == 'none' ? '' : ($raIcon == 'custom' ? '<img src="'.$raDir.'/custom.png?v='.filemtime(ra_custom()).'" alt="">' : ra_icon($raIcon));
+  $raHead = $ra['HEADER'] ?? 'rain';
+  $raUp = (int)strtok(@file_get_contents('/proc/uptime') ?: '0', ' ');
+  $raErr = (int)_var($var,'sbSyncErrs',0);
+  $raBad = (int)_var($var,'mdNumInvalid',0) + (int)_var($var,'mdNumDisabled',0);
+  $raFacts = ['version' => _var($var,'version'), 'array' => _var($var,'fsState'), 'uptime' => intdiv($raUp,86400).' days, '.intdiv($raUp%86400,3600).' hours', 'parity' => $raBad ? 'needs a look' : ($raErr ? "valid, last check found $raErr errors" : 'valid'), 'parityOk' => !$raBad && !$raErr];
+  $raRain = $raHead == 'rain' ? max(0, min(100, (int)($ra['RAIN'] ?? 60))) : 0;
+?>
+<link type="text/css" rel="stylesheet" href="<?autov("$raDir/theme.css")?>">
+<script>
+window.rootAccess = <?=json_encode(['icon' => $raMark, 'text' => trim($ra['TEXT'] ?? '') ?: 'ROOT ACCESS', 'pace' => ['slow' => 1.75, 'fast' => .55][$ra['SPEED'] ?? ''] ?? 1, 'show' => $ra['SAVERSHOW'] ?? 'both', 'hold' => max(0,(int)($ra['HOLD'] ?? 12)), 'redDown' => ($ra['REDDOWN'] ?? 'yes') == 'yes', 'redNote' => $ra['REDNOTE'] ?? 'alert', 'redDash' => ($ra['REDDASH'] ?? 'yes') == 'yes', 'host' => _var($var,'NAME','unraid'), 'rain' => $raRain, 'facts' => $raFacts, 'idle' => max(0,(int)($ra['SAVER'] ?? 5)), 'boot' => $ra['BOOT'] ?? 'yes', 'red' => ($ra['ALARM'] ?? 'yes') == 'yes', 'prompt' => ($ra['PROMPT'] ?? 'yes') == 'yes', 'need' => ($ra['ATTENTION'] ?? 'yes') == 'yes', 'cmd' => ($ra['TITLES'] ?? 'command') == 'command', 'ps' => ($ra['DOCKERPS'] ?? 'yes') == 'yes', 'color' => $ra['COLOR'] ?? 'green', 'word' => ($ra['WORD'] ?? 'yes') == 'yes'], JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE)?>;
+document.documentElement.classList.add(<?=json_encode($raHead == 'banner' ? 'ra-banner' : ($raHead == 'plain' ? 'ra-plain' : 'ra-rain'))?><?=['dim' => ",'ra-dim'", 'full' => ''][$ra['ICONS'] ?? 'tint'] ?? ",'ra-tint'"?><?=($ra['COLOR'] ?? 'green') == 'cyan' ? ",'ra-cyan'" : ''?><?=($ra['DOCKERPS'] ?? 'yes') == 'yes' ? ",'ra-ps'" : ''?><?=($ra['TITLES'] ?? 'command') == 'command' ? ",'ra-cmd'" : ''?>);
+</script>
+<script src="<?autov("$raDir/theme.js")?>"></script>
+<script src="<?autov("$raDir/fx.js")?>"></script>
+<script src="<?autov("$raDir/prompt.js")?>"></script>
+<?endif;?>
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/RootAccessSettings.page">
+<INLINE><![CDATA[
+Menu="UserPreferences"
+Title="Root Access"
+Icon="root.access.png"
+Tag="root.access.png"
+---
+<?
+$ra = parse_plugin_cfg('root.access');
+include_once "$docroot/plugins/root.access/icons.php";
+$raPic = ra_custom();
+$raNow = $ra['ICON'] ?? 'root';
+if ($raNow == 'custom' && !$raPic) $raNow = 'root';
+$raTile = fn($key, $name, $pic, $hide = false) => "<label class='ra-tile'".($hide ? ' hidden' : '')." title='$name'><input type='radio' name='ICON' value='$key'".($raNow == $key ? ' checked' : '')."><span>$pic</span><em>$name</em></label>";
+$raTiles = '';
+foreach ($raIcons as $raKey => $raOne) $raTiles .= $raTile($raKey, _($raOne[0]), ra_icon($raKey));
+$raTiles .= $raTile('custom', _('My picture'), "<img alt='' src='".($raPic ? '/plugins/root.access/custom.png?v='.filemtime($raPic) : '')."'>", !$raPic);
+$raTiles .= $raTile('none', _('None'), '');
+?>
+<style>
+.ra-pick{display:inline-flex;flex-wrap:wrap;gap:10px;max-width:860px}
+.ra-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:84px;padding:10px 4px 8px;box-sizing:border-box;cursor:pointer;background:#02070a;color:#d3f3f5;border:1px solid #1f6475}
+.ra-tile[hidden]{display:none}
+.ra-tile input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.ra-tile span{display:block;width:52px;height:52px}
+.ra-tile svg,.ra-tile img{display:block;width:52px;height:52px;object-fit:contain}
+.ra-tile em{font-style:normal;font-size:11px;line-height:1.2;text-align:center}
+.ra-tile:hover{border-color:#37e6ff}
+.ra-tile:has(input:checked){border-color:#37e6ff;background:#0d3a47;box-shadow:0 0 12px #37e6ff66}
+.ra-tile:has(input:focus-visible){outline:2px solid #fff;outline-offset:2px}
+#ra-said:not(:empty){margin-left:12px}
+</style>
+<form markdown="1" method="POST" action="/update.php" target="progressFrame">
+<input type="hidden" name="#file" value="root.access/root.access.cfg">
+
+<div class="title"><span class="left"><i class="fa fa-paint-brush title"></i>_(Look)_</span></div>
+
+_(Theme)_:
+: <select name="ENABLE">
+  <?=mk_option($ra['ENABLE'], 'yes', _('On'))?>
+  <?=mk_option($ra['ENABLE'], 'no', _('Off'))?>
+  </select>
+
+_(Header)_:
+: <select name="HEADER">
+  <?=mk_option($ra['HEADER'], 'rain', _('Code rain'))?>
+  <?=mk_option($ra['HEADER'], 'banner', _('My own banner'))?>
+  <?=mk_option($ra['HEADER'], 'plain', _('Plain black'))?>
+  </select>
+
+_(Show the header text)_:
+: <select name="WORD">
+  <?=mk_option($ra['WORD'], 'yes', _('Yes'))?>
+  <?=mk_option($ra['WORD'], 'no', _('No'))?>
+  </select>
+
+_(Header text)_:
+: <input type="text" name="TEXT" id="ra-text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="ROOT ACCESS" value="<?=htmlspecialchars($ra['TEXT'] ?? '')?>">
+
+> Up to 24 characters, used in the header and on the login page. Leave it empty for ROOT ACCESS. Quotes and other symbols that Unraid cannot save are removed as you type.
+
+_(Icon next to the header text)_:
+: <span class="ra-pick"><?=$raTiles?></span>
+
+&nbsp;
+: <input type="button" id="ra-up" value="_(Upload a picture)_"><input type="file" id="ra-file" class="lock" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden><span id="ra-said" role="status"></span>
+
+> Also used on the login page. Any PNG, JPG, WebP or SVG works; it is shrunk to 256 pixels and kept on the boot drive.
+
+_(Rain and prompt color)_:
+: <select name="COLOR">
+  <?=mk_option($ra['COLOR'], 'green', _('Green (Matrix)'))?>
+  <?=mk_option($ra['COLOR'], 'cyan', _('Cyan (Tron)'))?>
+  </select>
+
+_(Amount of rain)_:
+: <select name="RAIN">
+  <?=mk_option($ra['RAIN'], '30', _('Light'))?>
+  <?=mk_option($ra['RAIN'], '60', _('Medium'))?>
+  <?=mk_option($ra['RAIN'], '95', _('Heavy'))?>
+  </select>
+
+_(Rain speed)_:
+: <select name="SPEED">
+  <?=mk_option($ra['SPEED'], 'slow', _('Slow'))?>
+  <?=mk_option($ra['SPEED'], 'normal', _('Normal'))?>
+  <?=mk_option($ra['SPEED'], 'fast', _('Fast'))?>
+  </select>
+
+_(Login page)_:
+: <select name="LOGIN">
+  <?=mk_option($ra['LOGIN'], 'yes', _('Root Access look'))?>
+  <?=mk_option($ra['LOGIN'], 'no', _('Normal Unraid look'))?>
+  </select>
+
+<div class="title"><span class="left"><i class="fa fa-tachometer title"></i>_(Dashboard)_</span></div>
+
+_(Section titles)_:
+: <select name="TITLES">
+  <?=mk_option($ra['TITLES'], 'command', _('Commands'))?>
+  <?=mk_option($ra['TITLES'], 'plain', _('Plain names'))?>
+  </select>
+
+> On the Dashboard and the other main pages. Point at a command to see the plain name.
+
+_(Containers)_:
+: <select name="DOCKERPS">
+  <?=mk_option($ra['DOCKERPS'], 'yes', _('docker ps list'))?>
+  <?=mk_option($ra['DOCKERPS'], 'no', _('Icons'))?>
+  </select>
+
+_(App and folder icons)_:
+: <select name="ICONS">
+  <?=mk_option($ra['ICONS'], 'tint', _('Cyan'))?>
+  <?=mk_option($ra['ICONS'], 'dim', _('Toned down'))?>
+  <?=mk_option($ra['ICONS'], 'full', _('Full color'))?>
+  </select>
+
+> Cyan and toned down go back to full color when you point at an icon. The icons themselves are not changed.
+
+_(Needs attention panel)_:
+: <select name="ATTENTION">
+  <?=mk_option($ra['ATTENTION'], 'yes', _('Show when something is wrong'))?>
+  <?=mk_option($ra['ATTENTION'], 'no', _('Off'))?>
+  </select>
+
+<div class="title"><span class="left"><i class="fa fa-magic title"></i>_(Effects)_</span></div>
+
+_(Working prompt in the header)_:
+: <select name="PROMPT">
+  <?=mk_option($ra['PROMPT'], 'yes', _('On'))?>
+  <?=mk_option($ra['PROMPT'], 'no', _('Off'))?>
+  </select>
+
+_(Startup sequence)_:
+: <select name="BOOT">
+  <?=mk_option($ra['BOOT'], 'yes', _('Once a day'))?>
+  <?=mk_option($ra['BOOT'], 'tab', _('Every new browser tab'))?>
+  <?=mk_option($ra['BOOT'], 'no', _('Off'))?>
+  </select>
+
+_(Screensaver)_:
+: <select name="SAVER">
+  <?=mk_option($ra['SAVER'], '0', _('Off'))?>
+  <?=mk_option($ra['SAVER'], '2', _('After 2 minutes'))?>
+  <?=mk_option($ra['SAVER'], '5', _('After 5 minutes'))?>
+  <?=mk_option($ra['SAVER'], '10', _('After 10 minutes'))?>
+  <?=mk_option($ra['SAVER'], '30', _('After 30 minutes'))?>
+  </select>
+
+_(Screensaver shows)_:
+: <select name="SAVERSHOW">
+  <?=mk_option($ra['SAVERSHOW'], 'both', _('Clock and server status'))?>
+  <?=mk_option($ra['SAVERSHOW'], 'clock', _('Clock'))?>
+  <?=mk_option($ra['SAVERSHOW'], 'status', _('Server status'))?>
+  <?=mk_option($ra['SAVERSHOW'], 'rain', _('Only rain'))?>
+  </select>
+
+> A new problem still shows its message on the screensaver, whichever you pick.
+
+<div class="title"><span class="left"><i class="fa fa-bell title"></i>_(Alerts)_</span></div>
+
+_(Turn red when something breaks)_:
+: <select name="ALARM">
+  <?=mk_option($ra['ALARM'], 'yes', _('On'))?>
+  <?=mk_option($ra['ALARM'], 'no', _('Off'))?>
+  </select>
+
+> Off turns off everything in this section.
+
+_(Containers that go down)_:
+: <select name="REDDOWN">
+  <?=mk_option($ra['REDDOWN'], 'yes', _('On'))?>
+  <?=mk_option($ra['REDDOWN'], 'no', _('Off'))?>
+  </select>
+
+> Only containers set to autostart. Checked every 2 minutes while an Unraid page is open.
+
+_(Unraid notifications)_:
+: <select name="REDNOTE">
+  <?=mk_option($ra['REDNOTE'], 'alert', _('Alerts'))?>
+  <?=mk_option($ra['REDNOTE'], 'warning', _('Alerts and warnings'))?>
+  <?=mk_option($ra['REDNOTE'], 'no', _('Off'))?>
+  </select>
+
+> Needs Browser ticked for them in Settings, Notifications.
+
+_(New problems on the Dashboard)_:
+: <select name="REDDASH">
+  <?=mk_option($ra['REDDASH'], 'yes', _('On'))?>
+  <?=mk_option($ra['REDDASH'], 'no', _('Off'))?>
+  </select>
+
+> Drives running hot, filling up or failing a health check, seen while the Dashboard is open. Needs the needs attention panel.
+
+_(Stay red for)_:
+: <select name="HOLD">
+  <?=mk_option($ra['HOLD'], '12', _('12 seconds'))?>
+  <?=mk_option($ra['HOLD'], '30', _('30 seconds'))?>
+  <?=mk_option($ra['HOLD'], '60', _('1 minute'))?>
+  <?=mk_option($ra['HOLD'], '0', _('Until I click the header'))?>
+  </select>
+
+&nbsp;
+: <input type="submit" name="#apply" value="_(Apply)_"><input type="button" value="_(Done)_" onclick="done()">
+
+</form>
+<script>
+/* Unraid saves settings between plain quotes, so keep out anything that would break the file */
+$('#ra-text').on('input change', function () {
+  var t = this.value.replace(/[^\p{L}\p{N} ._:\/@#+!'-]/gu, '');
+  if (t !== this.value) this.value = t;
+});
+$('#ra-up').on('click', function () { $('#ra-file').trigger('click'); });
+$('#ra-file').on('change', function () {
+  var f = this.files[0], said = $('#ra-said'), box = this;
+  if (!f) return;
+  var bad = function (t) { said.text(t || "_(That file did not work. Use a PNG, JPG or SVG picture.)_"); };
+  said.text("_(Saving)_...");
+  var url = URL.createObjectURL(f), img = new Image();
+  img.onerror = function () { URL.revokeObjectURL(url); bad(); };
+  img.onload = function () {
+    var w = img.naturalWidth || 256, h = img.naturalHeight || 256, k = 256 / Math.max(w, h), c = document.createElement('canvas'), out;
+    c.width = Math.max(1, Math.round(w * k));
+    c.height = Math.max(1, Math.round(h * k));
+    try {
+      var g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, c.width, c.height);
+      out = c.toDataURL('image/png').split(',')[1];
+    } catch (e) { return bad(); }
+    URL.revokeObjectURL(url);
+    $.post('/plugins/root.access/upload.php', {image: out, csrf_token: csrf_token}, null, 'json').done(function () {
+      var tile = $('input[name=ICON][value=custom]').closest('.ra-tile');
+      tile.prop('hidden', false).find('img').attr('src', '/plugins/root.access/custom.png?v=' + Date.now());
+      tile.find('input').prop('checked', true).trigger('change');
+      said.text("_(Uploaded. Press Apply to use it.)_");
+    }).fail(function (r) { bad(r.responseJSON && r.responseJSON.error); });
+  };
+  img.src = url;
+  box.value = '';
+});
+</script>
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/icons.php">
+<INLINE><![CDATA[
+<?
+// Root Access icons. Every one is plain lines, circles and rectangles on a 512 grid.
+// Colors come from --ra-ring and --ra-glyph, so the header can turn an icon red.
+$raIcons = [
+  'root' => ['Root prompt', '<path stroke-linecap="square" d="M196 156L166 330M276 156L246 330M140 212H304M132 278H296M314 344H384"/>'],
+  'rack' => ['Server rack', '<path d="M150 178H362M150 256H362M150 334H362" stroke-width="54"/><path d="M172 178H196M172 256H196M172 334H196M270 178H340M270 256H340M270 334H340" stroke-width="14" style="stroke:#02070a"/>'],
+  'chip' => ['Chip', '<path d="M180 180H332V332H180ZM214 180V130M256 180V130M298 180V130M214 332V382M256 332V382M298 332V382M180 214H130M180 256H130M180 298H130M332 214H382M332 256H382M332 298H382" stroke-width="22"/><path d="M230 256H282" stroke-width="52"/>'],
+  'shield' => ['Shield', '<path d="M256 136 354 172V256C354 316 312 356 256 380 200 356 158 316 158 256V172Z"/><path d="M212 252 246 288 304 220"/>'],
+  'terminal' => ['Terminal', '<path d="M152 176H360V336H152Z"/><path d="M190 220 226 256 190 292M248 292H314" stroke-width="24"/>'],
+  'power' => ['Power', '<path d="M196.500 179A98 98 0 1 0 315.500 179M256 128V250"/>'],
+  'drive' => ['Hard drive', '<path d="M182 146H330V366H182Z"/><circle cx="256" cy="226" r="40" stroke-width="22"/><path d="M212 318H262M286 318H300" stroke-width="22"/>'],
+];
+function ra_icon($name) {
+  global $raIcons;
+  if (!isset($raIcons[$name])) $name = 'root';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="46 46 420 420" fill="none" aria-hidden="true">'
+    .'<circle cx="256" cy="256" r="196" stroke-width="18" stroke-linecap="round" stroke-dasharray="262 45.876" stroke-dashoffset="-4" style="stroke:var(--ra-ring,#1fe4ff)"/>'
+    .'<g stroke-width="28" style="stroke:var(--ra-glyph,#00ff9c)">'.$raIcons[$name][1].'</g></svg>';
+}
+// the uploaded picture, or false
+function ra_custom() {
+  $file = '/usr/local/emhttp/plugins/root.access/custom.png';
+  return is_file($file) ? $file : false;
+}
+?>
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/upload.php">
+<INLINE><![CDATA[
+<?
+// Saves the picture picked on the Root Access settings page. The browser has already shrunk it to a 256 pixel PNG.
+// Unraid checks the sign-in and the csrf token before this runs.
+header('Content-Type: application/json');
+$data = base64_decode($_POST['image'] ?? '', true);
+$info = $data && strlen($data) < 400000 ? @getimagesizefromstring($data) : false;
+if ($_SERVER['REQUEST_METHOD'] != 'POST' || !$info || $info[2] != IMAGETYPE_PNG || $info[0] > 256 || $info[1] > 256) {
+  http_response_code(400);
+  die(json_encode(['error' => 'That file did not work. Use a PNG, JPG or SVG picture.']));
+}
+$keep = '/boot/config/plugins/root.access/icon.png';
+@mkdir(dirname($keep), 0755, true);
+$ok = @file_put_contents($keep, $data) === strlen($data) && @copy($keep, '/usr/local/emhttp/plugins/root.access/custom.png');
+if (!$ok) {http_response_code(500); die(json_encode(['error' => 'The picture could not be saved to the boot drive.']));}
+echo json_encode(['ok' => true]);
+?>
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/cmd.php">
+<INLINE><![CDATA[
+<?
+// Answers for the header prompt: ls, df, free, top, uptime, tail and neofetch.
+// It only reads. Nothing typed in the prompt is ever run as a command; the one program it starts (docker stats) is fixed text.
+// Unraid checks the sign-in and the csrf token before this runs.
+header('Content-Type: application/json');
+$say = function ($data) {die(json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_SLASHES));};
+if ($_SERVER['REQUEST_METHOD'] != 'POST') {http_response_code(405); $say(['error' => 'POST only']);}
+$state = '/var/local/emhttp';
+$mem = function () {
+  preg_match_all('/^(\w+):\s+(\d+)/m', @file_get_contents('/proc/meminfo') ?: '', $m);
+  $m = array_combine($m[1], $m[2]);
+  $total = ($m['MemTotal'] ?? 0)*1024; $free = ($m['MemAvailable'] ?? 0)*1024;
+  return ['total' => $total, 'used' => $total-$free, 'free' => $free];
+};
+$up = function () {
+  $s = (int)strtok(@file_get_contents('/proc/uptime') ?: '0', ' ');
+  return intdiv($s,86400).' days, '.intdiv($s%86400,3600).' hours, '.intdiv($s%3600,60).' minutes';
+};
+switch ($_POST['cmd'] ?? '') {
+case 'ls':
+  $ask = $_POST['path'] ?? '/mnt/user';
+  $path = strpos($ask, "\0") === false ? realpath($ask) : false;
+  if (!$path || !preg_match('#^/mnt(/|$)#', $path)) $say(['error' => $path ? 'This prompt only looks inside /mnt.' : 'No such file or directory']);
+  if (!is_dir($path)) $say(['error' => 'That is a file, not a folder.']);
+  $names = @scandir($path);
+  if ($names === false) $say(['error' => 'Permission denied']);
+  $dirs = $files = [];
+  foreach (array_diff($names, ['.','..']) as $n) if (is_dir("$path/$n")) $dirs[] = $n; else $files[] = $n;
+  natcasesort($dirs); natcasesort($files);
+  $out = [];
+  foreach ($dirs as $n) $out[] = [$n, 1, 0];
+  foreach ($files as $n) $out[] = [$n, 0, 0];
+  $all = count($out);
+  $out = array_slice($out, 0, 200);
+  foreach ($out as &$o) if (!$o[1]) $o[2] = (float)@filesize("$path/{$o[0]}");
+  unset($o);
+  $say(['path' => $path, 'items' => $out, 'all' => $all]);
+case 'df':
+  // Unraid's own numbers, so sleeping drives stay asleep
+  $out = [];
+  foreach (@parse_ini_file("$state/disks.ini", true) ?: [] as $d) {
+    $size = (float)($d['fsSize'] ?? 0); $free = (float)($d['fsFree'] ?? 0);
+    if (!$size || in_array($d['type'] ?? '', ['Parity']) || ($d['fsStatus'] ?? '') != 'Mounted') continue;
+    $out[] = ['name' => $d['name'] ?? '', 'array' => ($d['type'] ?? '') == 'Data', 'size' => $size*1024, 'free' => $free*1024];
+  }
+  $say(['disks' => $out]);
+case 'free':
+  $say($mem());
+case 'uptime':
+  $say(['up' => $up(), 'load' => implode(', ', array_slice(explode(' ', @file_get_contents('/proc/loadavg') ?: ''), 0, 3))]);
+case 'tail':
+  $h = @fopen('/var/log/syslog', 'r');
+  if (!$h) $say(['error' => "Couldn't read the system log."]);
+  fseek($h, 0, SEEK_END); $end = ftell($h); fseek($h, max(0, $end-16384));
+  $t = stream_get_contents($h); fclose($h);
+  $say(['lines' => array_slice(explode("\n", rtrim($t)), -12)]);
+case 'top':
+  exec("timeout 25 docker stats --no-stream --format '{{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}' 2>/dev/null", $rows, $bad);
+  if (!$rows) $say(['error' => "Docker didn't answer. Is it running?"]);
+  $out = [];
+  foreach ($rows as $r) {$c = explode("\t", $r); if (count($c) == 3) $out[] = [$c[0], (float)$c[1], trim(strtok($c[2], '/'))];}
+  usort($out, fn($a, $b) => $b[1] <=> $a[1]);
+  $say(['rows' => array_slice($out, 0, 10), 'all' => count($out)]);
+case 'neofetch':
+  $var = @parse_ini_file("$state/var.ini") ?: [];
+  preg_match('/^model name\s*:\s*(.+)$/m', @file_get_contents('/proc/cpuinfo') ?: '', $cpu);
+  $say(['host' => $var['NAME'] ?? '', 'os' => 'Unraid '.($var['version'] ?? ''), 'kernel' => php_uname('r'), 'up' => $up(), 'cpu' => trim(preg_replace('/\((R|TM)\)|CPU |@.*$/', '', $cpu[1] ?? '')), 'array' => $var['fsState'] ?? ''] + $mem());
+}
+http_response_code(400);
+$say(['error' => 'unknown command']);
+?>
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/default.cfg">
+<INLINE><![CDATA[
+ENABLE="yes"
+HEADER="rain"
+RAIN="60"
+COLOR="green"
+WORD="yes"
+ICONS="tint"
+DOCKERPS="yes"
+TITLES="command"
+ATTENTION="yes"
+PROMPT="yes"
+SAVER="5"
+BOOT="yes"
+ALARM="yes"
+LOGIN="yes"
+TEXT="ROOT ACCESS"
+SPEED="normal"
+SAVERSHOW="both"
+REDDOWN="yes"
+REDNOTE="alert"
+REDDASH="yes"
+HOLD="12"
+ICON="root"
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/README.md">
+<INLINE><![CDATA[
+**Root Access**
+
+A black, cyan and green terminal look for the whole Unraid web page. It only changes how pages look. Settings are under Settings > User Preferences > Root Access.
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/theme.css">
+<INLINE><![CDATA[
+/* Root Access: styles only. Loaded after Unraid's own CSS. */
+@font-face{font-family:clear-sans;font-weight:400;font-style:normal;src:url(mono.woff2) format("woff2")}
+@font-face{font-family:clear-sans;font-weight:700;font-style:normal;src:url(display.woff2) format("woff2")}
+@font-face{font-family:clear-sans;font-weight:400;font-style:italic;src:url(mono.woff2) format("woff2")}
+@font-face{font-family:bitstream;font-weight:400;font-style:normal;src:url(mono.woff2) format("woff2")}
+html:root{
+--dashstats-pie-after-bg-color:#041318;--ra-cyan:#37e6ff;--ra-green:#3dff8b;--ra-orange:#ffa033;--ra-red:#ff6b79;--ra-line:#1f6475;--ra-panel:#041318;--ra-ink:#d3f3f5;--ra-dim:#8fb9bf;
+--black:#02070a;--gray-100:#d3f3f5;--gray-120:#37e6ff1a;--gray-200:#8fb9bf;--gray-300:#1f6475;--gray-400:#6f9da4;--gray-500:#7fa9af;--gray-600:#1f6475;--gray-700:#0d2f39;--gray-800:#06202a;--gray-895:#041318fa;
+--orange-200:#ffa033;--orange-300:#ffb65c;--orange-400:#ffa033;--orange-500:#ffa033;--orange-800:#37e6ff;--orange-900:#ffb65c;
+--red-100:#2a0d12;--red-300:#3a0d14;--red-500:#ff4d5e;--red-600:#ff6b79;--red-700:#ff4d5e;--red-800:#ff6b79;--red-900:#a81f2f;
+--green-100:#06281a;--green-200:#3dff8b;--green-500:#3dff8b;--green-800:#3dff8b;--green-900:#22c96a;
+--blue-100:#06202a;--blue-200:#1f6475;--blue-300:#06202a;--blue-700:#37e6ff;--blue-800:#6fe9f9;--blue-900:#6fe9f9;
+--yellow-100:#2a1a05;--yellow-200:#2a1a05;--yellow-500:#ffa033;
+--text-color:var(--ra-ink);--blockquote-text-color:var(--ra-ink);--alt-text-color:var(--ra-dim);--disabled-text-color:#6f9da4;--inverse-text-color:#eaffff;--link-text-color:#6fe9f9;
+--background-color:#02070a;--opac-background-color:#041318fa;--mild-background-color:#041318;--inverse-background-color:#0d2f39;--shade-bg-color:#041318;
+--table-background-color:#051a21;--table-header-background-color:#06202a;--table-border-color:#1f6475;--border-color:#1f6475;--input-border-color:#37e6ff80;--inverse-border-color:#37e6ff66;--hover-table-row-background-color:#37e6ff14;
+--usage-bar-background-color:#0a2830;--usage-disk-background-color:#0a2830;--dashboard-background-color:#0a2830;--dashboard-title-action-color:#37e6ff26;--dashboard-icon-color:#9beef7;
+--title-header-background-color:#06202a;--footer-background-color:#031116;--hr-color:#1f6475;
+--header-text-color:#c9f6fb;--header-background-color:#031116;
+--brand-orange:#37e6ff;--brand-red:#1fb4cf;--button-text-color:#9beef7;--hover-button-text-color:#021014;
+--scrollbar-color:#1f6475;--scrollbar-hover-color:#37e6ff;--focus-input-bg-color:#06202a;--dynamix-filetree-bg-color:#041318;
+--dynamix-tablesorter-tbody-row-alt-bg-color:#051a21;
+--fv3-accent-color:#37e6ff;--fv3-surface-tint:#37e6ff0f;--fv3-hover-bg:#37e6ff24;--fv3-border:1px solid #1f6475;--fv3-toggle-color:#37e6ff;--fv3-toggle-hover-color:#ffffff;--fv3-panel-border:#1f6475;--fv3-panel-bg:#041318;--fv3-scrollbar-color:#37e6ff80;--fv3-row-alt-bg:#051a21;--fv3-folder-preview-bg:#031116;--fv3-separator-color:#1f6475;--fv3-dialog-bg:#041318;--fv3-dialog-border:#1f6475;--fv3-dialog-text:#d3f3f5;--folder-view3-graph-cpu:#37e6ff;--folder-view3-graph-mem:#3dff8b}
+html:root,html body{--header-text-primary:#eaffff!important;--header-text-secondary:#9beef7!important;--color-header-text-primary:#eaffff!important;--color-header-text-secondary:#9beef7!important;--banner-gradient:none!important;--header-gradient-start:transparent!important;--header-gradient-end:transparent!important}
+.ra-none{display:none}
+body{background-image:linear-gradient(#37e6ff0b 1px,transparent 1px),linear-gradient(90deg,#37e6ff0b 1px,transparent 1px);background-size:40px 40px;background-attachment:fixed}
+::selection{color:#021014;background:#37e6ff}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff!important;outline-offset:1px}
+
+/* header */
+#header{background-color:#010405;border-bottom:1px solid var(--ra-cyan);box-shadow:0 0 24px #37e6ff40;overflow:visible}
+html.ra-rain #header.image,html.ra-plain #header.image{background-image:none}
+#header>*{position:relative;z-index:1}
+#header>unraid-user-profile{position:static;z-index:auto}
+#UserProfile>div:first-child,#UserProfile>div:first-child *{white-space:nowrap}
+#UserProfile figure{background:#06202a!important;box-shadow:inset 0 0 0 2px #37e6ff,0 0 12px #37e6ff66}
+unraid-header-os-version img{filter:hue-rotate(172deg) saturate(1.1) brightness(1.5)}
+unraid-header-os-version [class*="bg-orange"]{color:#ffb65c!important;background:#160d03!important;border:1px solid var(--ra-orange)!important;border-radius:0!important}
+unraid-header-os-version [class*="bg-orange"]:hover,unraid-header-os-version [class*="bg-orange"]:focus{color:#fff!important;box-shadow:0 0 12px #ffa03380!important}
+#ra-rain{position:absolute!important;inset:0;width:100%;height:100%;z-index:0!important;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,#0004 0 230px,#000 330px calc(100% - 380px),#0003 calc(100% - 290px));mask-image:linear-gradient(90deg,#0004 0 230px,#000 330px calc(100% - 380px),#0003 calc(100% - 290px))}
+#ra-word{position:absolute!important;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;white-space:nowrap;padding:6px 20px 7px;background:#010405d9;border:1px solid #37e6ff66}
+#ra-word b{display:block;font:700 34px/1 clear-sans,sans-serif;letter-spacing:.06em;color:#eaffff;text-shadow:0 0 16px #37e6ffb3}
+#ra-word .ra-ps1{display:block;margin-top:5px;font:400 13px/1.2 clear-sans,monospace;color:#7dffb0}
+#ra-word .ra-ps1 i{font-style:normal;color:var(--ra-ink)}
+#ra-word .ra-ps1::after{content:"";display:inline-block;width:7px;height:13px;margin-left:5px;vertical-align:-2px;background:var(--ra-green);animation:ra-blink 1.1s steps(1) infinite}
+.ra-cyan #ra-word .ra-ps1{color:#6fe9f9}
+.ra-cyan #ra-word .ra-ps1::after{background:var(--ra-cyan)}
+#ra-word button.ra-ps1{width:auto;min-width:0;max-width:none;height:auto;margin:3px auto 0;padding:2px 8px;letter-spacing:0;text-transform:none;background:none;border:0;box-shadow:none;pointer-events:auto;cursor:text}
+#ra-word button.ra-ps1:hover{background:#37e6ff1f}
+#ra-prompt{position:fixed;left:50%;z-index:1500;width:min(620px,calc(100vw - 24px));transform:translateX(-50%);box-sizing:border-box;padding:12px 16px 14px;font:400 14px/1.6 clear-sans,monospace;color:var(--ra-ink);text-align:left;background:#02070a;border:1px solid var(--ra-cyan);box-shadow:0 0 34px #37e6ff40}
+#ra-prompt[hidden]{display:none}
+#ra-line{display:flex;align-items:center;gap:9px}
+#ra-line label{flex:none;color:#7dffb0}
+.ra-cyan #ra-line label{color:#6fe9f9}
+#ra-prompt input#ra-in{flex:1;width:auto;min-width:0;max-width:none;margin:0;padding:4px 0;font:inherit;color:#fff;background:none;border:0;border-radius:0;box-shadow:none;outline:0!important;caret-color:var(--ra-green)}
+.ra-cyan #ra-prompt input#ra-in{caret-color:var(--ra-cyan)}
+#ra-list [role=option]{display:flex;align-items:center;gap:10px;padding:4px 10px;cursor:pointer;border-left:2px solid transparent}
+#ra-list [role=option]::before{content:"/";flex:none;width:9px;text-align:center;color:#6fe9f9}
+#ra-list .up::before,#ra-list .down::before{content:"";height:9px;border-radius:50%;background:#3dff8b;box-shadow:0 0 8px #3dff8b}
+#ra-list .down::before{background:#ff4d5e;box-shadow:none}
+#ra-list [role=option] b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400;color:#eaffff}
+#ra-list [role=option] span{flex:none;color:var(--ra-dim);font-size:12px}
+#ra-list [role=option]:hover{background:#37e6ff14}
+#ra-list [aria-selected=true]{background:#0d3a47!important;border-left-color:var(--ra-cyan)}
+#ra-list p{margin:4px 10px 0;color:var(--ra-dim);font-size:12px}
+#ra-out{margin-top:6px;max-height:50vh;overflow:auto;color:var(--ra-dim);overflow-wrap:anywhere}
+#ra-out b{display:inline-block;min-width:13ch;margin-right:1ch;font-weight:400;color:#7dffb0}
+#ra-word.ra-has{display:grid;grid-template-columns:auto auto;column-gap:14px;align-items:center;justify-content:center;padding-left:12px}
+#ra-word .ra-mark{grid-row:1/3;width:54px;height:54px;line-height:0;filter:drop-shadow(0 0 6px #37e6ff80)}
+#ra-word .ra-mark>*{width:100%;height:100%;object-fit:contain;margin:0}
+#ra-word.ra-has b{align-self:end}
+#ra-word.ra-has .ra-ps1{align-self:start;justify-self:center}
+.ra-red #ra-word .ra-mark{--ra-ring:#ff4d5e;--ra-glyph:#ffb3ba;filter:drop-shadow(0 0 8px #ff4d5e)}
+#ra-out .ra-ls{display:flex;flex-wrap:wrap;gap:2px 20px}
+#ra-out .ra-ls span{color:var(--ra-dim)}
+#ra-out button{display:inline;width:auto;min-width:0;max-width:none;height:auto;margin:0;padding:0;font:inherit;letter-spacing:0;text-transform:none;text-align:left;color:#6fe9f9;background:none;border:0;box-shadow:none;cursor:pointer}
+#ra-out button:hover{color:#fff;background:none;box-shadow:none;text-decoration:underline}
+#ra-out .ra-row{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:14px;white-space:nowrap}
+#ra-out .ra-row>*{overflow:hidden;text-overflow:ellipsis}
+#ra-out .ra-row>:not(:first-child){text-align:right}
+#ra-out .ra-row b{min-width:0;margin:0}
+#ra-out .ra-log{font-size:12px;line-height:1.45;color:var(--ra-ink)}
+#ra-out .ra-neo{display:flex;gap:22px;align-items:center}
+#ra-out .ra-neo>:first-child{flex:none;width:112px}
+#ra-out .ra-neo svg,#ra-out .ra-neo img{width:100%;display:block}
+#ra-out .ra-hot{color:#ffb65c}
+@media(max-width:1100px){#ra-word,#ra-word.ra-has{display:none}}
+
+/* menu */
+#menu{border-bottom:1px solid var(--ra-line);background:#031116}
+.nav-item a{transition:color .2s,text-shadow .2s}
+.nav-item a:hover,.nav-item.active a{color:#fff;text-shadow:0 0 10px var(--ra-cyan)}
+.nav-item.active:after,.nav-item:hover:after{background-color:var(--ra-cyan);box-shadow:0 0 10px var(--ra-cyan)}
+.nav-item.util a{color:#9beef7}
+.usage-bar{border-radius:0;box-shadow:0 0 0 1px #37e6ff80}
+.usage-bar>span{border-radius:0;box-shadow:0 0 10px #3dff8b80;color:#021014;font-weight:700;padding-right:4px;box-sizing:border-box}
+
+/* bars */
+.greenbar{background:#3dff8b!important;box-shadow:0 0 9px #3dff8b80}
+.orangebar{background:#ffa033!important;box-shadow:0 0 9px #ffa03380}
+.redbar{background:#ff4d5e!important;box-shadow:0 0 9px #ff4d5e80}
+.graybar{background:#37e6ff!important;box-shadow:0 0 9px #37e6ff80}
+.usage-disk:not(.sys):not(.mm){background:linear-gradient(#0a2830,#0a2830) 0 100%/100% 4px no-repeat}
+.usage-disk:not(.sys):not(.mm)>span:first-child{top:auto;bottom:0;height:4px}
+.usage-disk>span:last-child{color:#eaffff}
+.usage-disk>span:first-child:not([class*=bar]){background:#3dff8b;box-shadow:0 0 9px #3dff8b80}
+.usage-disk.sys:not(.none){background:linear-gradient(#0a2830,#0a2830) 0 50%/100% 4px no-repeat}
+.usage-disk.sys:not(.none)>span:first-child{top:4px;height:4px}
+
+/* titles, tabs, tiles, tables */
+div.title{border:1px solid var(--ra-line);border-bottom-color:var(--ra-cyan);letter-spacing:.5px}
+div.title>span:first-child::before,.tile-header-main:not(.tile-header-main .tile-header-main)::before{content:"~#";margin-right:.45em;color:#7dffb0;text-shadow:0 0 8px #3dff8b66}
+.tile-header-main{color:#eaffff}
+.tabs button[role=tab]{border-radius:0;letter-spacing:.5px;opacity:1;color:var(--ra-dim);border-color:var(--ra-line);background:#02070a}
+.tabs button[role=tab]:hover,.tabs button[role=tab]:focus,.tabs button[role=tab][aria-selected=true]{color:#fff;border-color:var(--ra-cyan);border-bottom-color:transparent;background:#041318;box-shadow:0 -3px 14px #37e6ff40}
+table.dashboard tbody{border:1px solid var(--ra-line);background:linear-gradient(var(--ra-cyan),var(--ra-cyan)) 0 0/14px 2px no-repeat,linear-gradient(var(--ra-cyan),var(--ra-cyan)) 0 0/2px 14px no-repeat,linear-gradient(var(--ra-cyan),var(--ra-cyan)) 100% 100%/14px 2px no-repeat,linear-gradient(var(--ra-cyan),var(--ra-cyan)) 100% 100%/2px 14px no-repeat,#041318}
+table.dashboard tbody:hover{border-color:var(--ra-cyan)}
+table.dashboard i.f32,table.dashboard .f32{color:#9beef7}
+table.unraid thead tr:first-child>td,table.tablesorter thead tr th{color:#9beef7;border-bottom:1px solid var(--ra-cyan)}
+table.unraid a.view,table.unraid a.view i{color:var(--ra-cyan)}
+table.unraid a.view:hover i,.exec:hover{text-shadow:0 0 10px var(--ra-cyan)}
+
+/* status lights */
+.green-orb,i.fa-play.green-text,i.started.green-text{color:#3dff8b;text-shadow:0 0 9px #3dff8b}
+.yellow-orb,.orange-orb{text-shadow:0 0 9px #ffa033}
+.red-orb{text-shadow:0 0 9px #ff4d5e;animation:ra-glitch 2.6s steps(1) infinite}
+i.fa-square.red-text{color:#ff6b79}
+tr:has(input.autostart:not(:checked)) i.fa-square.red-text{color:#5f8188}
+
+/* containers and folders */
+img.img{filter:drop-shadow(0 0 1px #9beef7)}
+.ra-dim img.img{filter:saturate(.7) brightness(.88) drop-shadow(0 0 1px #9beef7);transition:filter .2s}
+.ra-dim img.img:hover,.ra-dim tr:hover>td:first-child img.img{filter:drop-shadow(0 0 1px #9beef7)}
+html:not(.ra-tint) img[class*="folder-img"][src*="range" i]{filter:hue-rotate(155deg) saturate(1.3) brightness(1.15)!important}
+.ra-tint img:is(.img,[class*="folder-img"]){filter:url(#ra-i-duo) drop-shadow(0 0 2px #37e6ff66)!important}
+/* folder icon sets by hernandito: solid tiles, so flip light ones to dark */
+.ra-tint img[class*="folder-img"][src*="/orange-" i],.ra-tint img[class*="folder-img"][src*="/grey-" i],.ra-tint img[class*="folder-img"][src*="Grey-Flat-Collection" i],.ra-tint img[class*="folder-img"][src*="Orange-Flat-Collection" i]{filter:url(#ra-i-flip) drop-shadow(0 0 2px #37e6ff66)!important}
+.ra-tint img[class*="folder-img"][src*="/blue-" i],.ra-tint img[class*="folder-img"][src*="/yellow-" i],.ra-tint img[class*="folder-img"][src*="/pale-" i],.ra-tint img[class*="folder-img"][src*="Pale-Collection" i]{filter:url(#ra-i-pale) drop-shadow(0 0 2px #37e6ff66)!important}
+.ra-tint img[class*="folder-img"][src*="/Orange-Collection/" i],.ra-tint img[class*="folder-img"][src*="/Grey-Collection/" i]{filter:url(#ra-i-glow) drop-shadow(0 0 2px #37e6ff66)!important}
+.ra-tint img[class*="folder-img"][src*="/darkgrey-" i],.ra-tint img[class*="folder-img"][src*="Dark-Grey" i]{filter:url(#ra-i-dark) drop-shadow(0 0 2px #37e6ff66)!important}
+.ra-tint img:is(.img,[class*="folder-img"]):is(:hover,tr:hover>td:first-child *,span.outer:hover *){filter:drop-shadow(0 0 1px #9beef7)!important}
+.appname a,.appname{letter-spacing:0}
+#docker_list>tr:hover{background:#37e6ff14}
+
+.updatecolumn>a.exec,.updatecolumn>a.exec span,.updatecolumn .orange-text{color:var(--ra-orange)}
+.updatecolumn>a.exec:hover span{text-shadow:0 0 10px var(--ra-orange)}
+
+/* Dashboard containers as a "docker ps" list */
+.ra-filter{display:none}
+.ra-ps #docker_view .ra-filter{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0 4px}
+.ra-ps #docker_view:has(tr.updated[style*="none"]) .ra-filter{display:none}
+.ra-ps .ra-filter button{min-width:0;margin:0;padding:6px 12px;font:400 1.3rem/1.2 clear-sans,monospace;letter-spacing:0;text-transform:none;color:var(--ra-dim);background:#02070a;border:1px solid var(--ra-line)}
+.ra-ps .ra-filter button:hover{color:#fff;border-color:var(--ra-cyan)}
+.ra-ps .ra-filter button[aria-pressed=true]{color:#021014;background:var(--ra-cyan);border-color:var(--ra-cyan)}
+.ra-cmd .tile-header-main{text-transform:none}
+.ra-ps #docker_view>tr.updated>td{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 18px;align-content:start}
+.ra-ps #docker_view .fv3-inset-border,.ra-ps #docker_view br{display:none}
+.ra-ps #docker_view .folder-showcase-outer,.ra-ps #docker_view .fv3-fullwidth-panel{grid-column:1/-1;display:block;width:auto;margin:0;padding:0;border:0;background:none}
+.ra-ps #docker_view .folder-showcase::before,.ra-ps #docker_view .folder-showcase::after,.ra-ps #docker_view span.outer::before,.ra-ps #docker_view span.outer::after{content:none!important}
+.ra-ps #docker_view .folder-showcase,.ra-ps #docker_view .fv3-fullwidth-panel{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:0 18px;margin:0;padding:0 0 0 14px;border:0;background:none}
+.ra-ps #docker_view .folder-showcase:empty{display:none}
+.ra-ps #docker_view span.outer.apps{position:relative;float:none;display:flex;align-items:center;gap:8px;width:auto;min-width:0;height:auto;margin:0;padding:7px 0 7px 9px;border:0;border-bottom:1px solid #0f343e;border-radius:0;background:none;box-shadow:none;transform:none;overflow:hidden;filter:none;opacity:1}
+.ra-ps #docker_view .folder-storage{flex:none}
+.ra-ps #docker_view span.outer.apps:hover{background:#37e6ff14}
+.ra-ps #docker_view span.outer.apps>span.hand{position:absolute;inset:0;z-index:1;width:auto;height:auto;margin:0;opacity:0}
+.ra-ps #docker_view span.outer.apps>span.inner{flex:1;display:flex!important;align-items:center;gap:9px;width:auto!important;max-width:none;min-width:0;margin:0;padding:0;overflow:visible;white-space:nowrap}
+.ra-ps #docker_view span.inner>span:first-of-type{flex:1;order:2;min-width:0;max-width:none;overflow:hidden;text-overflow:ellipsis;color:#eaffff}
+.ra-ps #docker_view span.inner>span.blue-text,.ra-ps #docker_view span.inner>span.orange-text,.ra-ps #docker_view span.inner :is(.blue-text,.orange-text):not(i){color:#ffb65c}
+.ra-ps #docker_view .fv3-name-line{display:flex;align-items:center;gap:6px}
+.ra-ps #docker_view .fv3-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ra-ps #docker_view span.inner>i.fa{flex:none;order:1;width:9px;height:9px;margin:0;font-size:0;border-radius:50%;background:#3dff8b;box-shadow:0 0 9px #3dff8b;text-shadow:none}
+.ra-ps #docker_view span.inner>i.fa::before{content:none}
+.ra-ps #docker_view span.inner>i.orange-text{background:#ffa033;box-shadow:0 0 9px #ffa033}
+.ra-ps #docker_view span.inner>i.red-text{background:#ff4d5e;box-shadow:none}
+.ra-ps #docker_view span.inner>span.state{order:3;flex:none;width:auto;min-width:0;margin:0;padding:0;color:var(--ra-dim);font-size:1.2rem}
+.ra-ps #docker_view span.outer.folder-docker{margin-top:8px;border-bottom-color:var(--ra-line)}
+.ra-ps #docker_view span.outer.folder-docker>span.inner>span:first-of-type{color:#6fe9f9;font-weight:700}
+.ra-ps #docker_view button.fv3-collapse-toggle{position:relative;top:0;right:0;z-index:2;margin:0 2px 0 0}
+.ra-ps #docker_view[data-ra] .folder-showcase-outer,.ra-ps #docker_view[data-ra] .folder-showcase,.ra-ps #docker_view[data-ra] .fv3-fullwidth-panel,.ra-ps #docker_view[data-ra] span.outer.folder-docker,.ra-ps #docker_view[data-ra] .folder-storage{display:contents!important}
+.ra-ps #docker_view[data-ra] span.outer.folder-docker>:not(.folder-storage){display:none!important}
+.ra-ps #docker_view[data-ra] span.outer.apps:not(.folder-docker){display:none!important}
+.ra-ps #docker_view[data-ra=up] span.outer.apps:not(.folder-docker):not(.stopped),.ra-ps #docker_view[data-ra=down] span.outer.apps.stopped:not(.folder-docker),.ra-ps #docker_view[data-ra=new] span.outer.apps:not(.folder-docker):has(>span.inner>span:first-of-type:is(.blue-text,.orange-text),>span.inner>span:first-of-type :is(.blue-text,.orange-text)){display:flex!important}
+
+/* System Stats plugin */
+#sys image,#cpu image,#ram image,#com image,#hdd image{filter:grayscale(1) sepia(1) hue-rotate(140deg) saturate(3) brightness(1.15)}
+#cpu path[stroke-linejoin],#ram path[stroke-linejoin],#com path[stroke-linejoin],#hdd path[stroke-linejoin]{filter:drop-shadow(0 0 3px #37e6ff66)}
+.mybar{border-radius:0!important;box-shadow:0 0 0 1px var(--ra-line)!important}
+.whitebar{background:#0a2830!important}
+.leftbar>img[src*="array.png"]{filter:grayscale(1) sepia(1) hue-rotate(140deg) saturate(3)}
+
+/* full-screen effects */
+.ra-full{position:fixed;inset:0;z-index:100000;overflow:hidden;background:#010405;font-family:clear-sans,monospace;color:var(--ra-ink);animation:ra-in .5s}
+.ra-full canvas{position:absolute;inset:0}
+.ra-saver{cursor:none}
+.ra-mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;max-width:92vw;padding:26px 44px;text-align:center;background:#010405e0;border:1px solid var(--ra-cyan);box-shadow:0 0 50px #37e6ff40}
+.ra-clock{font:700 clamp(56px,11vw,132px)/1 clear-sans,sans-serif;color:#eaffff;text-shadow:0 0 30px #37e6ffa6}
+.ra-mid[hidden],.ra-mid>[hidden]{display:none}
+.ra-only .ra-info{margin:0;font-size:clamp(18px,2.4vw,26px)}
+.ra-day{margin-top:12px;font-size:20px;color:#9beef7}
+.ra-info{min-height:1.5em;margin-top:14px;font-size:15px;line-height:1.5;color:#7dffb0}
+.ra-pill{font-size:clamp(20px,3vw,34px);line-height:1.4;color:#ffd7db;border-color:var(--ra-red);box-shadow:0 0 50px #ff4d5e59}
+.ra-boot-text{position:absolute;left:max(24px,calc(50vw - 330px));top:24vh;width:min(660px,calc(100vw - 48px));font-size:clamp(15px,2vw,19px);line-height:1.9}
+.ra-boot-text div{display:flex;justify-content:space-between;gap:20px}
+.ra-boot-text b{flex:none;font-weight:400;color:#7dffb0}
+.ra-boot-text b.bad{color:#ffb65c}
+.ra-boot-text .ra-granted{margin-top:18px;font:700 clamp(34px,6vw,56px)/1.1 clear-sans,sans-serif;color:#7dffb0;text-shadow:0 0 24px #3dff8b99}
+.ra-skip{position:absolute;left:0;right:0;bottom:28px;text-align:center;font-size:13px;color:var(--ra-dim)}
+.ra-red #header{border-bottom-color:#ff4d5e;box-shadow:0 0 30px #ff4d5e8c}
+.ra-red #ra-word{border-color:#ff4d5e}
+.ra-red #ra-word b{color:#ffd7db;text-shadow:3px 0 #ff4d5e,-3px 0 #37e6ff80;animation:ra-shake .5s steps(2) 6}
+.ra-red #ra-word .ra-ps1[data-say]{font-size:0}
+.ra-red #ra-word .ra-ps1[data-say]::before{content:attr(data-say);font-size:13px;color:#ff8a95}
+.ra-held #header{cursor:pointer}
+.ra-held #ra-word{pointer-events:auto;cursor:pointer}
+.ra-held #ra-word button.ra-ps1{cursor:pointer}
+@keyframes ra-in{from{opacity:0}}
+@keyframes ra-shake{0%{transform:translateX(-3px)}50%{transform:translateX(3px) skewX(-4deg)}}
+
+/* needs attention */
+#ra-need{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 0;margin:0 0 10px;padding:7px 14px;background:#160d03;border:1px solid #8a5719;border-left:3px solid var(--ra-orange)}
+#ra-need[hidden]{display:none}
+#ra-need h3{margin:0 18px 0 0;font:700 1.4rem/1.5 clear-sans,sans-serif;color:#ffc37a}
+#ra-need h3::before{content:"~#";margin-right:.45em;color:#ffa033}
+#ra-need div{display:contents}
+#ra-need a{padding:1px 16px;color:#d9c3a6;text-decoration:none;border-left:1px solid #6b4413}
+#ra-need a b{margin-right:.7em;font-weight:400;color:#ffb65c}
+#ra-need a.bad b{color:#ff8a95}
+#ra-need a:hover,#ra-need a:hover b{color:#fff}
+
+/* controls, windows, notices */
+.switch-button-background{background:#0a2830!important;border-color:#6f9da4!important}
+.switch-button-background.checked{background:#0f7f92!important;border-color:var(--ra-cyan)!important}
+.switch-button-label{color:var(--ra-dim)}
+.switch-button-label.on{color:var(--ra-cyan)!important}
+.switch-button-label.off{color:var(--ra-dim)}
+td.fv3-autostart-mixed .fv3-autostart-mixed-label{color:var(--ra-orange)!important}
+input[type=button]:where(:not(.unapi *)),input[type=reset]:where(:not(.unapi *)),input[type=submit]:where(:not(.unapi *)),button:where(:not(.unapi *,[role=tab])),a.button:where(:not(.unapi *)){border-radius:0;letter-spacing:1px}
+input[type=button]:hover:where(:not(.unapi *,[disabled])),input[type=submit]:hover:where(:not(.unapi *,[disabled])),a.button:hover:where(:not(.unapi *)){box-shadow:0 0 16px #37e6ff73}
+.sweet-alert,.dropdown-menu,.ui-dialog,.ui-widget-content{border:1px solid var(--ra-cyan)!important;border-radius:0!important;box-shadow:0 0 30px #37e6ff40!important}
+.sweet-alert,.dropdown-menu,.ui-dialog{background:#041318!important}
+/* some plugins load Unraid's old menu styles a second time, after this file, so these have to win in any order */
+.dropdown-menu a{color:var(--ra-ink)!important}
+.dropdown-menu a i{color:var(--ra-cyan)!important}
+.dropdown-menu li>a:hover,.dropdown-menu li>a:focus,.dropdown-submenu:hover>a{color:#fff!important;background:#0d3a47!important;filter:none!important}
+.dropdown-menu .disabled>a,.dropdown-menu .disabled>a:hover{color:#6f9da4!important;background:none!important}
+.dropdown-menu .divider{height:1px!important;margin:3px 0!important;background:var(--ra-line)!important;border:0!important}
+.dropdown-menu .nav-header{color:#9beef7!important;background:#06202a!important;text-shadow:none!important}
+.dropdown-context:before{border-bottom-color:var(--ra-cyan)!important}
+.dropdown-context:after{border-bottom-color:#041318!important}
+.dropdown-context-up:before{border-top-color:var(--ra-cyan)!important}
+.dropdown-context-up:after{border-top-color:#041318!important}
+.dropdown-submenu>a:after{border-left-color:var(--ra-cyan)!important}
+
+/* file browser: the file type box and folder picker */
+html:root{--input-dfm-filter-bg-color:#02070a;--input-dfm-target-text-color:#eaffff;--input-dfm-target-filetree-bg-color:#041318}
+input#dfm_filter,input#dfm_filter:focus{color:#eaffff;background:#02070a!important;border:1px solid var(--ra-line)!important}
+input#dfm_filter:focus{border-color:var(--ra-cyan)!important}
+span.dfm_filter i{color:var(--ra-cyan)}
+
+/* search box and its list */
+html:root{--gui-search-search-box-text-color:#eaffff;--gui-search-search-box-background-color:#02070a;--dynamix-awesomplete-text-color:var(--ra-ink);--dynamix-awesomplete-list-bg-color:#041318;--dynamix-awesomplete-list-bg-from-color:#041318;--dynamix-awesomplete-list-border-color:var(--ra-cyan);--dynamix-awesomplete-list-shadow-color:#37e6ff59;--dynamix-awesomplete-list-before-bg-color:#041318;--dynamix-awesomplete-list-item-hover-bg-color:#0d3a47;--dynamix-awesomplete-list-item-hover-text-color:#fff;--dynamix-awesomplete-list-item-selected-bg-color:#0d3a47;--dynamix-awesomplete-list-item-selected-text-color:#fff;--dynamix-awesomplete-mark-bg-color:transparent;--dynamix-awesomplete-mark-hover-bg-color:transparent;--dynamix-awesomplete-mark-selected-bg-color:transparent}
+#guiSearchBoxSpan input#guiSearchBox{color:#eaffff!important;caret-color:var(--ra-green);background:#02070a!important;border:1px solid var(--ra-cyan)!important;border-radius:0;outline:0!important;box-shadow:0 0 14px #37e6ff59}
+#guiSearchBoxSpan:after{color:var(--ra-cyan)}
+.awesomplete>ul{border-radius:0;font-family:clear-sans,monospace}
+.awesomplete>ul:before{border-color:var(--ra-cyan)!important}
+.awesomplete mark{color:#7dffb0!important}
+
+/* notifications panel and Unraid's other newer panels: they read their colors from these */
+.unapi{--primary:187 100% 61%!important;--primary-foreground:196 82% 4%!important;--ring:187 100% 61%!important;--background:203 67% 3%!important;--foreground:184 63% 89%!important;--card:197 71% 6%!important;--card-foreground:184 63% 89%!important;--popover:197 71% 6%!important;--popover-foreground:184 63% 89%!important;--muted:196 64% 9%!important;--muted-foreground:188 28% 65%!important;--secondary:195 62% 11%!important;--secondary-foreground:184 63% 89%!important;--accent:193 69% 17%!important;--accent-foreground:0 0% 100%!important;--border:192 58% 29%!important;--input:196 64% 9%!important;--destructive:354 100% 71%!important;--destructive-foreground:196 82% 4%!important;
+--ui-color-primary-50:#eaffff!important;--ui-color-primary-100:#d3f9ff!important;--ui-color-primary-200:#a9f1fc!important;--ui-color-primary-300:#6fe9f9!important;--ui-color-primary-400:#37e6ff!important;--ui-color-primary-500:#37e6ff!important;--ui-color-primary-600:#1fb4cf!important;--ui-color-primary-700:#1a8a9f!important;--ui-color-primary-800:#1f6475!important;--ui-color-primary-900:#0d3a47!important;--ui-color-primary-950:#06202a!important;
+--color-primary-50:#eaffff!important;--color-primary-100:#d3f9ff!important;--color-primary-200:#a9f1fc!important;--color-primary-300:#6fe9f9!important;--color-primary-400:#37e6ff!important;--color-primary-500:#37e6ff!important;--color-primary-600:#1fb4cf!important;--color-primary-700:#1a8a9f!important;--color-primary-800:#1f6475!important;--color-primary-900:#0d3a47!important;--color-primary-950:#06202a!important;
+--color-unraid-green:#3dff8b!important;--color-unraid-red:#ff6b79!important;--color-yellow-accent:#ffa033!important}
+.unapi [role=dialog]{border-color:var(--ra-cyan)!important}
+.unapi [role=dialog] :is(button,[role=button],[role=tab],[role=tablist],[role=group]){border-radius:0!important}
+.unapi [role=dialog] [role=group]{background:#06202a!important;border-color:var(--ra-line)!important}
+.unapi [role=dialog] :is(button,[role=button])[class*="bg-primary"]:not([role=tab],[data-state]){color:#9beef7!important;background:#06202a!important;border:1px solid var(--ra-cyan)!important}
+.unapi [role=dialog] :is(button,[role=button])[class*="bg-primary"]:not([role=tab],[data-state]):hover{color:#021014!important;background:var(--ra-cyan)!important;box-shadow:0 0 14px #37e6ff80}
+.unapi [role=dialog] [class*="divide-"]>*{border-color:var(--ra-line)!important}
+.ra-title+br{display:none}
+.upgrade_notice,.ca_element_notice{color:#ffd9a8;border-radius:0}
+.upgrade_notice.done{color:#7dffb0}
+.upgrade_notice.alert{color:#ffb3ba}
+#footer{border-top:1px solid var(--ra-line)}
+.PanelIcon{color:#9beef7}
+.Panel:hover .PanelIcon{color:#fff;text-shadow:0 0 14px var(--ra-cyan)}
+@keyframes ra-blink{50%{opacity:0}}
+@keyframes ra-glitch{0%,86%,100%{opacity:1}88%{opacity:.35}91%{opacity:1}94%{opacity:.5}}
+@media(prefers-reduced-motion:reduce){#ra-word .ra-ps1::after,.red-orb,.ra-full,.ra-red #ra-word b{animation:none}}
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/theme.js">
+<INLINE><![CDATA[
+/* Root Access: header effects only. Nothing here can take a click. */
+document.addEventListener('DOMContentLoaded', function () {
+  'use strict';
+  /* Dashboard graphs: Unraid sets these colors in its own script, so swap them there */
+  try {
+    if (Array.isArray(window.colors)) ['#37e6ff', '#0a2830', '#3dff8b', '#8f7bff', '#ffa033', '#ff6b79', '#d3f3f5'].forEach(function (c, i) { window.colors[i] = c; });
+    if (typeof window.fontColor === 'function') {
+      var base = window.fontColor, swap = {'#4f8a10': '#7dffb0', '#e68a00': '#ffb65c', '#f0000c': '#ff8a95'};
+      window.fontColor = function () { var c = base.apply(this, arguments); return swap[c] || c; };
+    }
+    [[window.cpuchart, ['#37e6ff']], [window.netchart, ['#3dff8b', '#37e6ff']]].forEach(function (p) {
+      if (!p[0]) return;
+      p[0].options.grid.strokeStyle = '#0f343e';
+      p[0].options.labels.fillStyle = '#d3f3f5';
+      p[0].seriesSet.forEach(function (s, i) { s.options.strokeStyle = p[1][i] || '#37e6ff'; s.options.lineWidth = 1.5; });
+    });
+  } catch (e) { console.warn('Root Access: dashboard colors skipped', e); }
+
+  var head = document.getElementById('header'), cfg = window.rootAccess || {};
+  if (!head) return;
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* System Stats plugin: it builds its charts after this runs, so hand it our colors first */
+  try {
+    var H = window.Highcharts;
+    if (H && H.Chart && H.setOptions && H.merge && document.getElementById('sys')) {
+      var pal = {
+        sys: [['#b3273a', '#a85808', '#14804a', '#1a6f82'], 'df -h'],
+        cpu: [['#37e6ff', '#ffa033', '#3dff8b'], 'top'],
+        ram: [null, 'free -h'],
+        com: [['#3dff8b', '#37e6ff'], 'ifstat'],
+        hdd: [['#3dff8b', '#37e6ff'], 'iostat']
+      };
+      if (window.memcolor) {
+        var mc = {'Free': '#0f4452', 'Cached': '#2a8296', 'ZFS cache': '#ffa033', 'Docker': '#8f7bff', 'VM': '#3dff8b', 'System': '#37e6ff'};
+        Object.keys(mc).forEach(function (k) { window.memcolor[k] = mc[k]; });
+      }
+      var setO = H.setOptions, Plain = H.Chart, skin = {
+        chart: {backgroundColor: '#041318', borderWidth: 1, borderColor: '#1f6475', borderRadius: 0},
+        title: {style: {color: '#eaffff', fontWeight: 'bold'}},
+        subtitle: {style: {color: '#8fb9bf'}},
+        plotOptions: {area: {fillOpacity: .3, lineWidth: 2, states: {hover: {lineWidth: 2}}}, bar: {borderRadius: 0}},
+        xAxis: {lineColor: '#1f6475', tickColor: '#1f6475', labels: {style: {color: '#8fb9bf'}}},
+        yAxis: {gridLineColor: '#0f343e', labels: {style: {color: '#8fb9bf'}}},
+        tooltip: {backgroundColor: 'rgba(2,7,10,.95)', borderWidth: 1, borderColor: '#37e6ff', borderRadius: 0},
+        legend: {itemStyle: {color: '#d3f3f5'}, itemHoverStyle: {color: '#37e6ff'}, itemHiddenStyle: {color: '#6f9da4'}}
+      };
+      H.setOptions = function (o) { return setO.call(this, H.merge(o, skin)); };
+      H.Chart = function (o, done) {
+        var p = o && o.chart && pal[o.chart.renderTo];
+        if (p) {
+          if (p[0]) o.colors = p[0];
+          if (cfg.cmd && o.title) o.title.text = '<span style="color:#7dffb0">~#</span> ' + p[1];
+        }
+        return new Plain(o, done);
+      };
+      H.Chart.prototype = Plain.prototype;
+    }
+  } catch (e) { console.warn('Root Access: stats colors skipped', e); }
+
+  /* color tables for tinted icons: plain, flipped (light tiles become dark ones), and three to suit other icon sets */
+  if (document.documentElement.classList.contains('ra-tint')) {
+    var tint = document.createElement('div');
+    tint.setAttribute('aria-hidden', 'true');
+    tint.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    tint.innerHTML = '<svg width="0" height="0"><filter id="ra-i-duo" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".05 .13 .85"/><feFuncG type="table" tableValues=".36 .75 1"/><feFuncB type="table" tableValues=".44 .85 1"/></feComponentTransfer></filter><filter id="ra-i-flip" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".6 .16 .03 .03 .05"/><feFuncG type="table" tableValues="1 .72 .23 .17 .30"/><feFuncB type="table" tableValues="1 .82 .29 .22 .37"/></feComponentTransfer></filter><filter id="ra-i-pale" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".6 .6 .14 .03 .04"/><feFuncG type="table" tableValues="1 1 .6 .17 .24"/><feFuncB type="table" tableValues="1 1 .7 .22 .3"/></feComponentTransfer></filter><filter id="ra-i-dark" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".03 .03 .2 .75"/><feFuncG type="table" tableValues=".15 .2 .8 1"/><feFuncB type="table" tableValues=".2 .26 .9 1"/></feComponentTransfer></filter><filter id="ra-i-glow" color-interpolation-filters="sRGB"><feColorMatrix values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".02 .03 .05 .1 .8"/><feFuncG type="table" tableValues=".1 .2 .28 .42 1"/><feFuncB type="table" tableValues=".14 .26 .34 .52 1"/></feComponentTransfer></filter></svg>';
+    document.body.appendChild(tint);
+  }
+
+  /* some plugin tiles have a bare text title: give it the same heading as the rest */
+  document.querySelectorAll('table.dashboard .tile-header-left > .section').forEach(function (s) {
+    var t = s.firstChild;
+    if (!t || t.nodeType !== 3 || !t.nodeValue.trim() || s.querySelector('h3')) return;
+    var h = document.createElement('h3');
+    h.className = 'tile-header-main ra-title';
+    s.replaceChild(h, t);
+    h.appendChild(t);
+  });
+
+  /* Dashboard titles as commands. Unraid tracks tiles by their own title attribute, so this is only text */
+  if (cfg.cmd) {
+    var cmds = {'Motherboard': 'dmidecode', 'Processor': 'top', 'System': 'free -h', 'Interface': 'ifstat', 'VPN': 'wg show', 'Power': 'apcaccess', 'Airflow': 'sensors', 'Docker Containers': 'docker ps', 'Virtual Machines': 'virsh list', 'Virtual Machines Usage': 'virt-top', 'Shares': 'ls /mnt/user', 'Users': 'getent passwd', 'Parity': 'mdcmd status', 'Array': 'df -h /mnt/disk*', 'Unassigned': 'lsblk'};
+    document.querySelectorAll('table.dashboard h3.tile-header-main').forEach(function (h) {
+      var node = h.firstChild, box = h.closest('tbody');
+      if (!node || node.nodeType !== 3) return;
+      var m = node.nodeValue.trim().match(/^(.*?)(\s\(.*\))?$/), name = m[1], cmd = Object.prototype.hasOwnProperty.call(cmds, name) ? cmds[name] : '';
+      if (box && box.classList.contains('system')) cmd = 'ssh ' + name;
+      else if (box && /^pool_list/.test(box.id)) cmd = 'df -h /mnt/' + name.toLowerCase();
+      else if (!cmd && /^GPU\b/.test(name)) cmd = /nvidia/i.test(box ? box.textContent : '') ? 'nvidia-smi' : 'intel_gpu_top';
+      else if (!cmd) cmd = name.toLowerCase();
+      node.nodeValue = cmd + (m[2] || '') + ' ';
+      h.title = name;
+    });
+  }
+
+  /* the same for section titles on the other pages; anything not listed keeps its name */
+  if (cfg.cmd) {
+    var heads = {'Array Devices': 'df -h /mnt/disk*', 'Pool Devices': 'df -h /mnt/*', 'Boot Device': 'df -h /boot', 'Unassigned Devices': 'lsblk', 'Array Operation': 'mdcmd', 'User Shares': 'ls /mnt/user', 'Disk Shares': 'ls /mnt', 'Docker Containers': 'docker ps -a', 'Virtual Machines': 'virsh list --all', 'VM Usage Statistics': 'virt-top', 'Installed Plugins': 'plugin list', 'Install Plugin': 'plugin install', 'Processes': 'ps aux', 'System Log': 'tail -f /var/log/syslog', 'System Devices': 'lspci', 'System Drivers': 'lsmod', 'Hardware Profile': 'lshw', 'Users': 'getent passwd'};
+    document.querySelectorAll('div.title > .left, .tabs [role=tab]').forEach(function (h) {
+      var walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), node;
+      while ((node = walk.nextNode())) {
+        var name = node.nodeValue.trim();
+        if (!Object.prototype.hasOwnProperty.call(heads, name)) continue;
+        node.nodeValue = node.nodeValue.replace(name, function () { return heads[name]; });
+        h.title = name;
+        break;
+      }
+    });
+  }
+
+  /* filter buttons for the container list; the list itself is Unraid's own, restyled */
+  var tile = document.getElementById('docker_view');
+  if (cfg.ps && tile && tile.rows[0]) {
+    var kinds = [['', 'All'], ['up', 'Running'], ['down', 'Stopped'], ['new', 'Updates']], bar = document.createElement('div'), wait = 0;
+    bar.className = 'ra-filter';
+    kinds.forEach(function (k) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(k[0] === ''));
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (k[0]) tile.setAttribute('data-ra', k[0]); else tile.removeAttribute('data-ra');
+        Array.prototype.forEach.call(bar.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      });
+      bar.appendChild(b);
+    });
+    var tally = function () {
+      var all = Array.prototype.slice.call(tile.querySelectorAll('span.outer.apps:not(.folder-docker)'));
+      var down = all.filter(function (x) { return x.classList.contains('stopped'); }).length;
+      var fresh = all.filter(function (x) { return x.querySelector('span.inner > span:first-of-type.blue-text, span.inner > span:first-of-type .blue-text, span.inner > span:first-of-type.orange-text, span.inner > span:first-of-type .orange-text'); }).length;
+      [all.length, all.length - down, down, fresh].forEach(function (n, i) {
+        var t = kinds[i][1] + ' ' + n;
+        if (bar.children[i].textContent !== t) bar.children[i].textContent = t;
+      });
+    };
+    tile.rows[0].cells[0].appendChild(bar);
+    tally();
+    new MutationObserver(function () { clearTimeout(wait); wait = setTimeout(tally, 150); }).observe(tile, {childList: true, subtree: true, attributes: true, attributeFilter: ['class']});
+  }
+
+  /* one box for whatever is wrong, read from what the Dashboard already shows; hidden when all is well */
+  var frame = document.querySelector('div.frame');
+  if (cfg.need && frame && frame.querySelector('table.dashboard')) {
+    var need = document.createElement('section'), title = document.createElement('h3'), list = document.createElement('div'), last = '';
+    need.id = 'ra-need';
+    need.hidden = true;
+    title.textContent = 'needs attention';
+    need.appendChild(title);
+    need.appendChild(list);
+    frame.insertBefore(need, frame.firstChild);
+    var look = function () {
+      if (document.hidden) return;
+      var out = [];
+      frame.querySelectorAll('#docker_view span.outer.apps.stopped:not(.folder-docker)').forEach(function (c) {
+        var hand = c.querySelector('span.hand'), args = (hand && hand.getAttribute('onclick') || '').match(/',\d,\d,\d,(true|false),/);
+        var auto = args ? args[1] === 'true' : c.classList.contains('autostart');
+        var name = c.querySelector('.fv3-name') || c.querySelector('span.inner > span');
+        if (auto && name) out.push([1, name.textContent.trim() + ' is stopped', 'It is set to autostart', '/Docker']);
+      });
+      frame.querySelectorAll('tr.updated > td > span.w26 > a[href*="Device?name="]').forEach(function (a) {
+        var row = a.closest('tr'), name = a.textContent.trim(), url = a.getAttribute('href'), x;
+        if ((x = row.querySelector('[id^="smart-"].fa-thumbs-o-down'))) {
+          var why = (x.title || '').split('\n').slice(0, -1).filter(Boolean).join(', ');
+          out.push([x.classList.contains('red-text'), name + (x.classList.contains('red-text') ? ' failed its health check' : ' has a health warning'), why || 'SMART error', url]);
+        }
+        if ((x = row.querySelector('.orb.red-orb, .orb.yellow-orb'))) out.push([x.classList.contains('red-orb'), name + ' has a problem', (x.nextSibling && x.nextSibling.nodeValue || 'Check its status').trim(), url]);
+        if ((x = row.querySelector('span.w18 > span.red-text:not([id]), span.w18 > span.orange-text:not([id])'))) out.push([x.classList.contains('red-text'), name + ' is running hot', x.textContent.trim(), url]);
+        var load = row.querySelector('.load'), bar = row.querySelector('.usage-disk > .redbar, .usage-disk > .orangebar'), pct = load ? parseInt(load.textContent, 10) : 0;
+        if (bar || (pct >= 80 && a.closest('[id^="pool_list"]'))) out.push([bar && bar.classList.contains('redbar'), name + ' is ' + pct + '% full', 'Free up some space', url]);
+      });
+      var now = JSON.stringify(out);
+      if (now === last) return;
+      last = now;
+      if (cfg.news) cfg.news(out);
+      list.textContent = '';
+      out.forEach(function (o) {
+        var a = document.createElement('a'), b = document.createElement('b');
+        a.href = o[3];
+        if (o[0]) a.className = 'bad';
+        b.textContent = o[1];
+        a.appendChild(b);
+        a.appendChild(document.createTextNode(o[2]));
+        list.appendChild(a);
+      });
+      need.hidden = !out.length;
+    };
+    setInterval(look, 3000);
+    setTimeout(look, 1200);
+  }
+
+  if (cfg.word) {
+    var goal = cfg.text || 'ROOT ACCESS', box = document.createElement('div'), big = document.createElement('b'), line = document.createElement(cfg.prompt ? 'button' : 'span'), cmd = document.createElement('i');
+    box.id = 'ra-word';
+    if (cfg.prompt) { line.type = 'button'; line.title = 'Click to type, or press `'; big.setAttribute('aria-hidden', 'true'); } else box.setAttribute('aria-hidden', 'true');
+    line.className = 'ra-ps1';
+    big.textContent = goal;
+    if (goal.length > 14) big.style.fontSize = Math.max(18, Math.round(34 * 14 / goal.length)) + 'px';
+    line.textContent = 'root@' + cfg.host + ':~# ';
+    cmd.textContent = 'cd ' + decodeURIComponent(location.pathname.replace(/\/$/, '') || '/Main');
+    line.appendChild(cmd);
+    if (cfg.icon) {
+      var mark = document.createElement('span');
+      mark.className = 'ra-mark';
+      mark.setAttribute('aria-hidden', 'true');
+      mark.innerHTML = cfg.icon;
+      box.classList.add('ra-has');
+      box.appendChild(mark);
+    }
+    box.appendChild(big);
+    box.appendChild(line);
+    head.appendChild(box);
+    var seen = true;
+    try { seen = sessionStorage.getItem('ra-seen'); sessionStorage.setItem('ra-seen', '1'); } catch (e) {}
+    if (!seen && !still.matches) {
+      var set = '01<>/#$%&*+=X7E', n = 0;
+      box.style.minWidth = box.offsetWidth + 'px';
+      var t = setInterval(function () {
+        var lock = Math.floor(++n / 3);
+        big.textContent = goal.split('').map(function (c, i) { return i < lock || c === ' ' ? c : set[Math.floor(Math.random() * set.length)]; }).join('');
+        if (lock >= goal.length) clearInterval(t);
+      }, 45);
+    }
+  }
+
+  if (cfg.rain > 0) {
+    var cv = document.createElement('canvas'), g = cv.getContext('2d'), drops = [], size = 15, glyphs = '0123456789ABCDEF<>/|:;+*=#$', timer = 0, ink = cfg.color === 'cyan' ? ['#1fa9c0', '#eaffff'] : ['#22c96a', '#d8ffe8'];
+    cfg.ink = ink;
+    cv.id = 'ra-rain';
+    cv.setAttribute('aria-hidden', 'true');
+    head.insertBefore(cv, head.firstChild);
+    var fit = function () {
+      cv.width = head.clientWidth;
+      cv.height = head.clientHeight;
+      drops = [];
+      for (var i = 0; i * size < cv.width; i++) drops.push(Math.floor(Math.random() * cv.height / size * 3) - 8);
+      for (var k = 0; k < 24; k++) step();
+    };
+    var step = function () {
+      g.fillStyle = 'rgba(1,4,5,.14)';
+      g.fillRect(0, 0, cv.width, cv.height);
+      g.font = '14px clear-sans,monospace';
+      for (var i = 0; i < drops.length; i++) {
+        if ((i * 37) % 100 < cfg.rain) {
+          g.fillStyle = Math.random() > .9 ? ink[1] : ink[0];
+          g.fillText(glyphs[Math.floor(Math.random() * glyphs.length)], i * size, drops[i] * size);
+        }
+        drops[i] = drops[i] * size > cv.height && Math.random() > .93 ? 0 : drops[i] + 1;
+      }
+    };
+    /* stop when the tab is hidden, the header is off screen, or the device asks for less motion */
+    var onScreen = true, run = function () {
+      clearInterval(timer);
+      if (onScreen && !document.hidden && !still.matches) timer = setInterval(step, 80 * (cfg.pace || 1));
+    };
+    fit();
+    run();
+    window.addEventListener('resize', fit);
+    document.addEventListener('visibilitychange', run);
+    still.addEventListener('change', run);
+    new IntersectionObserver(function (e) { onScreen = e[0].isIntersecting; run(); }).observe(head);
+  }
+});
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/fx.js">
+<INLINE><![CDATA[
+/* Root Access: container reader, screensaver, startup lines, trouble alert. Runs before prompt.js. */
+document.addEventListener('DOMContentLoaded', function () {
+  'use strict';
+  var cfg = window.rootAccess || {}, calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var make = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  var store = function (box, key, val) { try { if (val === undefined) return box().getItem(key); box().setItem(key, val); return true; } catch (e) { return null; } };
+  var tab = function () { return window.sessionStorage; }, disk = function () { return window.localStorage; };
+
+  /* the same container list Unraid gives its Dashboard: name, running, update waiting, autostart, web page, shell */
+  var kept = null, when = 0, busy = null;
+  var args = function (code) {
+    var got = [], re = /'((?:[^'\\]|\\.)*)'|(true|false|-?\d+)(?=\s*[,)])/g, m;
+    re.lastIndex = code.indexOf('(') + 1;
+    while ((m = re.exec(code))) got.push(m[1] !== undefined ? m[1].replace(/\\(.)/g, '$1') : m[2]);
+    return got;
+  };
+  cfg.read = function (age) {
+    if (kept && Date.now() - when < (age || 20000)) return Promise.resolve(kept);
+    if (busy) return busy;
+    busy = fetch('/webGui/include/DashboardApps.php', {method: 'POST', credentials: 'same-origin', body: new URLSearchParams({docker: '1', csrf_token: window.csrf_token || ''})}).then(function (r) {
+      if (!r.ok || r.redirected) throw new Error('no list');
+      return r.text();
+    }).then(function (t) {
+      var doc = new DOMParser().parseFromString('<table>' + t.split('\0')[0] + '</table>', 'text/html');
+      kept = Array.prototype.map.call(doc.querySelectorAll('span.hand[onclick^="addDockerContainerContext"]'), function (h) {
+        var a = args(h.getAttribute('onclick'));
+        return {name: a[0], up: a[3] === '1', fresh: a[5] === '1', auto: a[6] === 'true', url: /^https?:\/\//i.test(a[7]) ? a[7] : '', shell: a[9] || 'sh'};
+      }).filter(function (b) { return b.name; }).sort(function (x, y) { return x.name.toLowerCase() < y.name.toLowerCase() ? -1 : 1; });
+      when = Date.now();
+      busy = null;
+      return kept;
+    }, function (e) { busy = null; throw e; });
+    busy.catch(function () {});
+    return busy;
+  };
+  var tally = function (l) { var up = l.filter(function (b) { return b.up; }).length; return up + ' running, ' + (l.length - up) + ' stopped'; };
+
+  /* full-screen layer used by the screensaver, startup lines and red pill; one at a time */
+  var glyphs = '0123456789ABCDEF<>/|:;+*=#$', layer = null;
+  var cover = function (name, opt) {
+    if (layer) layer.end();
+    var box = make('div', 'ra-full ra-' + name), cv = make('canvas'), g = cv.getContext('2d'), size = 18, drops = [], timer = 0, born = Date.now(), from = null, done = false;
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', opt.label);
+    var fit = function () {
+      cv.width = window.innerWidth;
+      cv.height = window.innerHeight;
+      drops = [];
+      for (var i = 0; i * size < cv.width; i++) drops.push(-Math.floor(Math.random() * cv.height / size));
+    };
+    var step = function () {
+      if (document.hidden) return;
+      var ink = opt.ink || cfg.ink || ['#22c96a', '#d8ffe8'];
+      g.fillStyle = 'rgba(1,4,5,.09)';
+      g.fillRect(0, 0, cv.width, cv.height);
+      g.font = '17px clear-sans,monospace';
+      for (var i = 0; i < drops.length; i++) {
+        g.fillStyle = Math.random() > .93 ? ink[1] : ink[0];
+        g.fillText(glyphs[Math.floor(Math.random() * glyphs.length)], i * size, drops[i] * size);
+        drops[i] = drops[i] * size > cv.height && Math.random() > .96 ? 0 : drops[i] + 1;
+      }
+    };
+    if (opt.rain && !calm.matches) { box.appendChild(cv); fit(); window.addEventListener('resize', fit); timer = setInterval(step, 65 * (cfg.pace || 1)); }
+    var stop = function (e) { if (Date.now() - born > 250) { if (e.type === 'keydown') { e.preventDefault(); e.stopPropagation(); } me.end(); } };
+    var moved = function (e) {
+      if (!from) { from = [e.clientX, e.clientY]; return; }
+      if (Date.now() - born > 900 && Math.abs(e.clientX - from[0]) + Math.abs(e.clientY - from[1]) > 12) me.end();
+    };
+    var me = {
+      box: box,
+      end: function () {
+        if (done) return;
+        done = true;
+        clearInterval(timer);
+        window.removeEventListener('resize', fit);
+        window.removeEventListener('keydown', stop, true);
+        box.remove();
+        if (layer === me) layer = null;
+        if (opt.after) opt.after();
+      }
+    };
+    window.addEventListener('keydown', stop, true);
+    ['mousedown', 'touchstart', 'wheel'].forEach(function (n) { box.addEventListener(n, stop, {passive: true}); });
+    if (opt.move) box.addEventListener('mousemove', moved);
+    document.body.appendChild(box);
+    layer = me;
+    return me;
+  };
+
+  /* screensaver */
+  var trouble = '', cool = 0, refresh = null;
+  cfg.saver = function () {
+    var clock = make('div', 'ra-clock'), day = make('div', 'ra-day'), info = make('div', 'ra-info'), mid = make('div', 'ra-mid'), tick = 0, slow = 0;
+    var s = cover('saver', {label: 'Screensaver. Press any key to go back.', rain: true, move: true, after: function () { clearInterval(tick); clearInterval(slow); refresh = null; if (!document.documentElement.classList.contains('ra-red')) trouble = ''; idle = Date.now(); }});
+    /* with less motion there is no rain, so never leave the screen empty */
+    var show = calm.matches && cfg.show === 'rain' ? 'both' : cfg.show || 'both', status = show === 'both' || show === 'status';
+    clock.hidden = day.hidden = show === 'rain' || show === 'status';
+    if (show === 'status') mid.classList.add('ra-only');
+    [clock, day, info].forEach(function (e) { mid.appendChild(e); });
+    s.box.appendChild(mid);
+    var time = function () {
+      var d = new Date(), t = d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+      if (clock.textContent === t) return;
+      clock.textContent = t;
+      day.textContent = d.toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'});
+      /* drift a little every minute so nothing burns into the screen */
+      mid.style.transform = 'translate(calc(-50% + ' + Math.round(Math.random() * 120 - 60) + 'px), calc(-50% + ' + Math.round(Math.random() * 100 - 50) + 'px))';
+    };
+    var facts = function () {
+      var bar = document.getElementById('statusbar'), arr = bar ? bar.textContent.trim().split('\n')[0].slice(0, 60) : '';
+      var put = function (parts) {
+        info.textContent = parts.filter(Boolean).join('  //  ');
+        info.hidden = !info.textContent;
+        mid.hidden = clock.hidden && info.hidden;
+      };
+      put([trouble]);
+      if (status) cfg.read(60000).then(function (l) { put([trouble, tally(l), arr]); }, function () { put([trouble, arr]); });
+    };
+    time();
+    facts();
+    refresh = facts;
+    tick = setInterval(time, 1000);
+    slow = setInterval(facts, 60000);
+  };
+  var idle = Date.now();
+  ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function (n) { window.addEventListener(n, function () { idle = Date.now(); }, {passive: true, capture: true}); });
+  var seenOn = function (sel) { return Array.prototype.some.call(document.querySelectorAll(sel), function (e) { var c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && +c.opacity > 0; }); };
+  /* never cover typing, an update window, a dialog or the prompt */
+  var occupied = function () {
+    var a = document.activeElement;
+    return document.hidden || !!layer || (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT|IFRAME)$/.test(a.tagName) && !/^(button|submit|reset|checkbox|radio)$/.test(a.type))) || seenOn('.sweet-alert,.ui-dialog,#sb-container,.sweet-overlay') || !!document.querySelector('#ra-prompt:not([hidden])');
+  };
+  if (cfg.idle > 0) setInterval(function () {
+    if (occupied()) { idle = Math.max(idle, Date.now() - cfg.idle * 60000 + 30000); return; }
+    if (Date.now() - idle > cfg.idle * 60000) cfg.saver();
+  }, 5000);
+
+  /* startup lines, once a day */
+  cfg.bootUp = function () {
+    var text = make('div', 'ra-boot-text'), f = cfg.facts || {}, at = 0, timer = 0;
+    var s = cover('boot', {label: 'Startup. Press any key to skip.', after: function () { clearTimeout(timer); }});
+    s.box.appendChild(text);
+    s.box.appendChild(make('div', 'ra-skip', 'press any key to skip'));
+    var lines = [['connecting to ' + cfg.host, 'ok'], ['unraid ' + (f.version || ''), 'ok'], ['uptime ' + (f.uptime || 'unknown'), 'ok'], ['array ' + String(f.array || 'unknown').toLowerCase(), f.array === 'Started' ? 'ok' : '!!'], ['parity ' + (f.parity || 'unknown'), f.parityOk ? 'ok' : '!!']], list = null, waited = 0;
+    cfg.read().then(function (l) { list = l; }, function () { list = []; });
+    var put = function (a, cls) { var d = make('div', cls); d.appendChild(make('span', '', a[0])); if (a[1]) d.appendChild(make('b', a[1] === 'ok' ? '' : 'bad', '[ ' + a[1] + ' ]')); text.appendChild(d); };
+    var next = function () {
+      if (at < lines.length) { put(lines[at++]); timer = setTimeout(next, 210); return; }
+      if (at === lines.length) {
+        if (!list && waited < 2000) { waited += 100; timer = setTimeout(next, 100); return; }
+        at++;
+        if (list && list.length) put(['containers ' + tally(list), 'ok']);
+        timer = setTimeout(next, 320);
+        return;
+      }
+      put(['ACCESS GRANTED'], 'ra-granted');
+      timer = setTimeout(s.end, 950);
+    };
+    next();
+  };
+  var today = new Date().toDateString(), each = cfg.boot === 'tab', where = each ? tab : disk, mark = each ? 'yes' : today;
+  if (cfg.boot !== 'no' && !calm.matches && !document.hidden && store(where, 'ra-boot') !== mark && store(where, 'ra-boot', mark)) cfg.bootUp();
+
+  /* trouble: header goes red for as long as the settings say when an autostart container goes down or the Dashboard finds a new problem */
+  var usual = cfg.ink ? cfg.ink.slice() : null;
+  var quiet = function () {
+    var line = document.querySelector('#ra-word .ra-ps1');
+    clearTimeout(cool);
+    cool = 0;
+    try { sessionStorage.removeItem('ra-red'); } catch (e) {}
+    if (cfg.ink && usual) { cfg.ink[0] = usual[0]; cfg.ink[1] = usual[1]; }
+    document.documentElement.classList.remove('ra-red', 'ra-held');
+    if (line) line.removeAttribute('data-say');
+    /* the screensaver keeps the message up until someone comes back */
+    if (!refresh) trouble = '';
+  };
+  /* ends is when to stop; 0 means wait for a click on the header */
+  cfg.alarm = function (what, ends) {
+    what = String(what);
+    if (what.length > 80) what = what.slice(0, 78).trim() + '\u2026';
+    var root = document.documentElement, line = document.querySelector('#ra-word .ra-ps1');
+    if (cfg.ink) { cfg.ink[0] = '#ff4d5e'; cfg.ink[1] = '#ffd7db'; }
+    if (ends === undefined) ends = cfg.hold ? Date.now() + cfg.hold * 1000 : 0;
+    /* kept for this tab, so moving to another page does not lose it */
+    store(tab, 'ra-red', JSON.stringify({what: what, ends: ends}));
+    trouble = what;
+    if (refresh) refresh();
+    root.classList.add('ra-red');
+    root.classList.toggle('ra-held', !ends);
+    if (line) line.setAttribute('data-say', what + (ends ? '' : '  [click to clear]'));
+    clearTimeout(cool);
+    cool = ends ? setTimeout(quiet, Math.max(0, ends - Date.now())) : 0;
+  };
+  /* a click on the header clears it when it is set to stay; the prompt does not open on that click */
+  var head = document.getElementById('header');
+  if (head) head.addEventListener('click', function (e) {
+    if (!document.documentElement.classList.contains('ra-held')) return;
+    quiet();
+    if (e.target.closest('#ra-word')) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  try {
+    var left = JSON.parse(store(tab, 'ra-red') || 'null');
+    if (left && (!left.ends || left.ends > Date.now())) cfg.alarm(left.what, left.ends);
+  } catch (e) {}
+  cfg.news = function (items) {
+    var now = items.map(function (i) { return i[1].replace(/\d+/g, '#'); }), old = store(tab, 'ra-known');
+    store(tab, 'ra-known', JSON.stringify(now));
+    if (!cfg.red || !cfg.redDash || old === null) return;
+    try { old = JSON.parse(old); } catch (e) { return; }
+    /* stopped containers are covered by the check below */
+    items.forEach(function (i, n) { if (old.indexOf(now[n]) < 0 && !/ is stopped$/.test(i[1])) cfg.alarm(i[1]); });
+  };
+  var check = function () {
+    if (document.hidden) return;
+    cfg.read(60000).then(function (l) {
+      var up = l.filter(function (b) { return b.up && b.auto; }).map(function (b) { return b.name; }), was = null;
+      try { was = JSON.parse(store(tab, 'ra-up') || 'null'); } catch (e) {}
+      store(tab, 'ra-up', JSON.stringify({t: Date.now(), up: up}));
+      if (!was || Date.now() - was.t > 900000) return;
+      var gone = l.filter(function (b) { return !b.up && was.up.indexOf(b.name) >= 0; });
+      if (gone.length) cfg.alarm(gone.length === 1 ? gone[0].name + ' went down' : gone.length + ' containers went down');
+    }, function () {});
+  };
+  /* Unraid's own unread notifications: a new one at alert level (or warning, if set) turns the header red. Only reads the list, never clears it. */
+  var plain = function (t) { return (new DOMParser().parseFromString(String(t || ''), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim(); };
+  var asking = false, known = cfg.redNote === 'warning' ? 'ra-warnings' : 'ra-alerts';
+  var notes = function () {
+    if (document.hidden || asking) return;
+    asking = true;
+    fetch('/webGui/include/Notify.php', {method: 'POST', credentials: 'same-origin', body: new URLSearchParams({cmd: 'get', csrf_token: window.csrf_token || ''})}).then(function (r) {
+      if (!r.ok || r.redirected) throw new Error('no list');
+      return r.json();
+    }).then(function (l) {
+      if (!Array.isArray(l)) return;
+      var bad = l.filter(function (n) { return n && n.file && (n.importance === 'alert' || (cfg.redNote === 'warning' && n.importance === 'warning')); }), old = null;
+      try { old = JSON.parse(store(disk, known) || 'null'); } catch (e) {}
+      store(disk, known, JSON.stringify(bad.map(function (n) { return n.file; })));
+      if (!Array.isArray(old)) return;
+      var fresh = bad.filter(function (n) { return old.indexOf(n.file) < 0; });
+      if (!fresh.length) return;
+      var last = fresh[fresh.length - 1];
+      cfg.alarm(fresh.length > 1 ? fresh.length + (cfg.redNote === 'warning' ? ' new warnings' : ' new alerts') : plain(last.subject) || plain(last.description) || plain(last.event) || 'new notification');
+    }).catch(function () {}).then(function () { asking = false; });
+  };
+  if (cfg.red && cfg.redDown) { setTimeout(check, 4000); setInterval(check, 120000); }
+  if (cfg.red && cfg.redNote !== 'no') {
+    setTimeout(notes, 5000);
+    setInterval(notes, 30000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) notes(); });
+  }
+
+  /* hidden extras, used by the prompt */
+  cfg.redPill = function () {
+    var words = make('div', 'ra-mid ra-pill'), at = 0, timer = 0;
+    var s = cover('saver', {label: 'Red pill. Press any key to go back.', rain: true, ink: ['#ff4d5e', '#ffd7db'], after: function () { clearTimeout(timer); }});
+    s.box.appendChild(words);
+    cfg.read().catch(function () { return []; }).then(function (l) {
+      var say = ['No going back now.', l.length ? 'You run ' + l.length + ' containers at home. On purpose.' : 'You run a data center at home. On purpose.', 'It was never about saving money on streaming.', 'Press any key to pretend this is normal.'];
+      var next = function () { words.textContent = say[at++]; if (at < say.length) timer = setTimeout(next, 3000); };
+      next();
+    });
+  };
+  cfg.bluePill = function () {
+    var css = document.querySelector('link[href*="root.access/theme.css"]'), hide = ['ra-rain', 'ra-word', 'ra-need', 'ra-prompt'].map(function (i) { return document.getElementById(i); }).filter(Boolean);
+    if (!css) return;
+    hide.forEach(function (e) { e.style.visibility = 'hidden'; });
+    css.disabled = true;
+    setTimeout(function () { css.disabled = false; hide.forEach(function (e) { e.style.visibility = ''; }); }, 8000);
+  };
+});
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/prompt.js">
+<INLINE><![CDATA[
+/* Root Access: the header prompt. It opens pages, web UIs, logs and consoles, and shows what is on the server. It never starts, stops or changes anything. */
+document.addEventListener('DOMContentLoaded', function () {
+  'use strict';
+  var cfg = window.rootAccess || {};
+  if (!cfg.prompt) return;
+  var make = function (tag, id, text) { var e = document.createElement(tag); if (id) e.id = id; if (text) e.textContent = text; return e; };
+
+  var panel = make('div', 'ra-prompt'), row = make('div', 'ra-line'), ps1 = make('label', '', 'root@' + cfg.host + ':~#'), input = make('input', 'ra-in'), out = make('div', 'ra-out'), list = make('div', 'ra-list');
+  panel.hidden = true;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'Prompt');
+  ps1.htmlFor = 'ra-in';
+  input.type = 'text';
+  ['autocomplete', 'autocapitalize', 'autocorrect'].forEach(function (a) { input.setAttribute(a, 'off'); });
+  input.spellcheck = false;
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-controls', 'ra-list');
+  input.setAttribute('aria-expanded', 'true');
+  list.setAttribute('role', 'listbox');
+  out.setAttribute('aria-live', 'polite');
+  row.appendChild(ps1);
+  row.appendChild(input);
+  [row, list, out].forEach(function (e) { panel.appendChild(e); });
+  document.body.appendChild(panel);
+
+  /* what it knows: the menu's own pages, and containers from the list Unraid gives its Dashboard */
+  var pages = [], seen = {};
+  var page = function (name, href, more) { var k = name.toLowerCase(); if (!name || seen[k]) return; seen[k] = 1; pages.push({name: k, href: href, more: more || 'page'}); };
+  document.querySelectorAll('#menu .nav-item:not(.util) a[href^="/"]').forEach(function (a) { page(a.textContent.trim(), a.getAttribute('href')); });
+  [['docker settings', '/Settings/DockerSettings'], ['network settings', '/Settings/NetworkSettings'], ['disk settings', '/Settings/DiskSettings'], ['display settings', '/Settings/DisplaySettings'], ['user scripts', '/Settings/Userscripts'], ['theme settings', '/Settings/RootAccessSettings'], ['syslog', '/Tools/Syslog'], ['diagnostics', '/Tools/Diagnostics']].forEach(function (p) { page(p[0], p[1], 'settings and tools'); });
+
+  var boxes = null, loading = false, failed = false;
+  var load = function () {
+    if (loading) return;
+    loading = true;
+    failed = false;
+    cfg.read().then(function (l) { boxes = l; }, function () { failed = !boxes; }).then(function () { loading = false; if (!panel.hidden && !at) draw(); });
+  };
+
+  var say = function (lines) {
+    out.textContent = '';
+    lines.forEach(function (l) {
+      var d = make('div');
+      if (Array.isArray(l)) { d.appendChild(make('b', '', l[0])); d.appendChild(document.createTextNode(l[1])); } else d.textContent = l;
+      out.appendChild(d);
+    });
+  };
+  var rank = function (all, q) {
+    if (!q) return all.slice();
+    return all.map(function (x) {
+      var n = x.name.toLowerCase(), i = n.indexOf(q);
+      /* apps you open come before the helpers around them (exporters, and anything without a web page) */
+      return {x: x, s: n === q ? 0 : i < 0 ? 9 : (i ? 3 : 1) + (/export/.test(n) || x.url === '' ? 1 : 0)};
+    }).filter(function (r) { return r.s < 9; }).sort(function (a, b) { return a.s - b.s; }).map(function (r) { return r.x; });
+  };
+
+  var close = function (back) { input.blur(); panel.hidden = true; if (back && opener) opener.focus(); };
+  var web = function (b) {
+    if (!b.up) return say([b.name + ' is stopped.', 'Type "logs ' + b.name + '" to see why, or "docker" to start it.']);
+    if (!b.url) return say([b.name + ' has no web page.', 'Try "logs ' + b.name + '" or "sh ' + b.name + '".']);
+    window.open(b.url, '_blank', 'noopener');
+    close();
+  };
+  var logs = function (b) { window.openTerminal('docker', b.name, '.log'); close(); };
+  var shell = function (b) {
+    if (!b.up) return say([b.name + ' is stopped, so it has no console.']);
+    window.openTerminal('docker', b.name, b.shell);
+    close();
+  };
+  var go = function (p) { location.href = p.href; };
+
+  /* turn what is typed into a list of things Enter can do */
+  var verbs = {open: ['web page', web], logs: ['logs', logs], log: ['logs', logs], sh: ['console', shell], console: ['console', shell]};
+  var find = function () {
+    var q = input.value.trim().toLowerCase().replace(/\s+/g, ' '), w = q.split(' '), v = verbs[w[0]], made = [];
+    var add = function (b, how) { made.push({label: b.name, note: (b.up ? '' : 'stopped, ') + (how[1] === web && !b.url ? 'no web page' : how[0]), up: b.up, run: function () { how[1](b); }, fill: (v ? w[0] + ' ' : '') + b.name}); };
+    if (v && (w.length > 1 || /\s$/.test(input.value))) {
+      rank(boxes || [], w.slice(1).join(' ')).forEach(function (b) { add(b, v); });
+    } else if (w[0] === 'cd') {
+      rank(pages, w.slice(1).join(' ').replace(/^\//, '')).forEach(function (p) { made.push({label: p.name, note: p.more, run: function () { go(p); }, fill: 'cd ' + p.name}); });
+    } else if (q && !Object.prototype.hasOwnProperty.call(words, w[0])) {
+      rank(pages, q).forEach(function (p) { made.push({label: p.name, note: p.more, exact: p.name === q, run: function () { go(p); }, fill: p.name}); });
+      var hits = rank(boxes || [], q);
+      if (hits.length && !(made[0] && made[0].exact)) { var rest = made; made = []; hits.forEach(function (b) { add(b, verbs.open); }); made = made.concat(rest); } else hits.forEach(function (b) { add(b, verbs.open); });
+    }
+    return made;
+  };
+  var count = function () { var up = boxes.filter(function (b) { return b.up; }).length; return up + ' running, ' + (boxes.length - up) + ' stopped'; };
+  var need = function (f) { return function (w) { if (!boxes) { say([failed ? "Couldn't read the container list. Refresh the page and try again." : 'Still reading the container list. Try again in a second.']); return; } f(w); }; };
+  var names = function (l) { return l.length ? l.map(function (b) { return b.name; }).join('  ') : 'none'; };
+  /* answers that come from the server; cmd.php only reads */
+  var turn = 0;
+  var ask = function (data, done, wait) {
+    var mine = ++turn;
+    say([wait || '...']);
+    data.csrf_token = window.csrf_token || '';
+    fetch('/plugins/root.access/cmd.php', {method: 'POST', credentials: 'same-origin', body: new URLSearchParams(data)}).then(function (r) {
+      if (!r.ok || r.redirected) throw new Error('no answer');
+      return r.json();
+    }).then(function (d) { if (mine === turn) { if (d.error) say([d.error]); else { out.textContent = ''; done(d); } } }).catch(function () { if (mine === turn) say(["The server didn't answer. Refresh the page and try again."]); });
+  };
+  var size = function (n) { var u = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'], i = 0; while (n >= 1000 && i < 5) { n /= 1000; i++; } return (i && n < 100 ? n.toFixed(1) : Math.round(n)) + ' ' + u[i]; };
+  var line2 = function (cells, cls) { var d = make('div'); d.className = 'ra-row' + (cls ? ' ' + cls : ''); cells.forEach(function (c, i) { d.appendChild(make(i ? 'span' : 'b', '', c)); }); out.appendChild(d); };
+  /* where ls is looking, kept for this tab */
+  var here = '/mnt/user';
+  try { here = sessionStorage.getItem('ra-here') || here; } catch (e) {}
+  var stay = function (p) { here = p; try { sessionStorage.setItem('ra-here', p); } catch (e) {} };
+  var full = function (p) {
+    if (!p || p === '.') return here;
+    if (p === '~' || p === '/') return '/mnt/user';
+    p = p.replace(/^["']|["']$/g, '').replace(/\\ /g, ' ');
+    var parts = [];
+    ((p[0] === '/' ? '' : here + '/') + p).split('/').forEach(function (x) { if (x === '..') parts.pop(); else if (x && x !== '.') parts.push(x); });
+    return '/' + parts.join('/');
+  };
+  var ls = function (p) {
+    ask({cmd: 'ls', path: p}, function (d) {
+      stay(d.path);
+      var top = make('div'), box = make('div');
+      top.appendChild(make('b', '', d.path));
+      var link = function (text, to) { var b = make('button', '', text); b.type = 'button'; b.addEventListener('click', function () { ls(to); input.focus(); }); return b; };
+      if (d.path !== '/mnt') top.appendChild(link('..', d.path.replace(/\/[^/]*$/, '') || '/mnt'));
+      out.appendChild(top);
+      box.className = 'ra-ls';
+      d.items.forEach(function (i) { box.appendChild(i[1] ? link(i[0] + '/', d.path + '/' + i[0]) : make('span', '', i[0] + '  ' + size(i[2]))); });
+      if (!d.items.length) box.appendChild(make('span', '', 'empty'));
+      out.appendChild(box);
+      if (d.all > d.items.length) out.appendChild(make('div', '', (d.all - d.items.length) + ' more. Type cd to see them all in the file browser.'));
+    });
+  };
+  var nope = function () { say(['Nice try. This prompt only looks. Type "terminal" for the real thing.']); };
+  var words = {
+    ls: function (w, raw) { ls(full(raw.replace(/^\S+\s*/, '').replace(/^(-\w+\s*)+/, ''))); },
+    pwd: function () { say([here]); },
+    df: function () {
+      ask({cmd: 'df'}, function (d) {
+        var row = function (n, s, f) { var p = Math.round((s - f) / s * 100); line2([n, size(s), size(f) + ' free', p + '%'], p >= 90 ? 'ra-hot' : ''); };
+        var arr = d.disks.filter(function (x) { return x.array; }), sum = function (k) { return arr.reduce(function (t, x) { return t + x[k]; }, 0); };
+        if (!d.disks.length) return say(['No mounted drives.']);
+        d.disks.forEach(function (x) { row(x.name, x.size, x.free); });
+        if (arr.length > 1) row('whole array', sum('size'), sum('free'));
+      });
+    },
+    free: function () { ask({cmd: 'free'}, function (d) { line2(['memory', size(d.total), size(d.used) + ' used', size(d.free) + ' free']); }); },
+    uptime: function () { ask({cmd: 'uptime'}, function (d) { say(['up ' + d.up, 'load ' + d.load]); }); },
+    top: function () { ask({cmd: 'top'}, function (d) { d.rows.forEach(function (r) { line2([r[0], '', r[1].toFixed(1) + '% cpu', r[2]], r[1] >= 100 ? 'ra-hot' : ''); }); out.appendChild(make('div', '', 'top ' + d.rows.length + ' of ' + d.all + ' running. 100% is one full core.')); }, 'Measuring. This takes a few seconds...'); },
+    tail: function (w) {
+      if (w[1] && w[1] !== 'syslog' && w[1] !== '-f') { var hit = rank(boxes || [], w.slice(1).join(' '))[0]; return hit ? logs(hit) : say(['No container called ' + w.slice(1).join(' ') + '.']); }
+      ask({cmd: 'tail'}, function (d) { d.lines.forEach(function (l) { var e = make('div', '', l); e.className = 'ra-log'; out.appendChild(e); }); out.scrollTop = out.scrollHeight; });
+    },
+    neofetch: function () {
+      ask({cmd: 'neofetch'}, function (d) {
+        var box = make('div'), pic = make('div'), txt = make('div');
+        box.className = 'ra-neo';
+        pic.innerHTML = cfg.icon || '';
+        var rows = [['root@' + d.host, ''], ['os', d.os], ['kernel', d.kernel], ['uptime', d.up], ['cpu', d.cpu], ['memory', size(d.used) + ' of ' + size(d.total)], ['array', d.array]];
+        if (boxes) rows.push(['containers', count()]);
+        rows.forEach(function (r) { var e = make('div'); e.appendChild(make('b', '', r[0])); e.appendChild(document.createTextNode(r[1])); txt.appendChild(e); });
+        if (cfg.icon) box.appendChild(pic);
+        box.appendChild(txt);
+        out.appendChild(box);
+      });
+    },
+    history: function () {
+      say([]);
+      past.slice(1).reverse().forEach(function (p) { var d = make('div'), b = make('button', '', p); b.type = 'button'; b.addEventListener('click', function () { input.value = p; input.focus(); draw(); }); d.appendChild(b); out.appendChild(d); });
+      if (past.length < 2) say(['Nothing yet.']);
+    },
+    uname: function () { ask({cmd: 'neofetch'}, function (d) { say(['Linux ' + d.host + ' ' + d.kernel + ' (' + d.os + ')']); }); },
+    help: function () {
+      say([['radarr', 'open a container\'s web page'], ['logs radarr', 'open its logs'], ['sh radarr', 'open its console'], ['main', 'go to a page (cd main works too)'], ['ps', 'what is running, stopped and waiting for updates'], ['stopped', 'list stopped containers'], ['updates', 'list containers with updates'], ['ls, cd', 'look in a share or folder; cd opens it in the file browser'], ['df, free', 'drive space and memory'], ['top', 'busiest containers'], ['uptime, tail', 'uptime and load, last lines of the system log'], ['neofetch', 'the server at a glance'], ['history', 'what you typed before'], ['terminal', 'open the real server terminal'], ['saver, boot, panic', 'show the screensaver, startup lines or red alert'], ['clear, exit', 'tidy up, close']]);
+    },
+    ps: need(function () { say([count(), boxes.filter(function (b) { return b.fresh; }).length + ' with updates waiting']); }),
+    stopped: need(function () { say([names(boxes.filter(function (b) { return !b.up; }))]); }),
+    updates: need(function () { say([names(boxes.filter(function (b) { return b.fresh; }))]); }),
+    terminal: function () { window.openTerminal('ttyd', 'Web Terminal ' + Date.now(), ''); close(); },
+    clear: function () { say([]); },
+    exit: function () { close(true); },
+    whoami: function () { say(['root. Obviously.']); },
+    sudo: function () { say(['You already have root access.']); },
+    rm: nope, mv: nope, cp: nope, kill: nope, reboot: nope, shutdown: nope, mkdir: nope, chmod: nope,
+    saver: function () { close(); cfg.saver(); },
+    boot: function () { close(); cfg.bootUp(); },
+    panic: function () { close(); cfg.alarm('drill, not a real problem'); },
+    red: function (w) { if (w[1] !== 'pill') return say(['red: not found. Did you mean "red pill"?']); close(); cfg.redPill(); },
+    blue: function (w) { if (w[1] !== 'pill') return say(['blue: not found. Did you mean "blue pill"?']); close(); cfg.bluePill(); },
+    date: function () { say([new Date().toString()]); }
+  };
+  words['?'] = words.help;
+
+  var items = [], at = 0;
+  var draw = function () {
+    items = find();
+    at = 0;
+    list.textContent = '';
+    items.slice(0, 8).forEach(function (it, i) {
+      var o = make('div', 'ra-o' + i);
+      o.setAttribute('role', 'option');
+      o.className = it.up === undefined ? '' : it.up ? 'up' : 'down';
+      o.appendChild(make('b', '', it.label));
+      o.appendChild(make('span', '', it.note));
+      o.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      o.addEventListener('click', function () { it.run(); });
+      list.appendChild(o);
+    });
+    if (items.length > 8) list.appendChild(make('p', '', (items.length - 8) + ' more, keep typing'));
+    else if (!items.length && input.value.trim() && !boxes && !failed) list.appendChild(make('p', '', 'Reading the container list...'));
+    mark();
+  };
+  var mark = function () {
+    var n = Math.min(items.length, 8);
+    for (var i = 0; i < n; i++) list.children[i].setAttribute('aria-selected', String(i === at));
+    if (n) input.setAttribute('aria-activedescendant', 'ra-o' + at); else input.removeAttribute('aria-activedescendant');
+  };
+  var past = [], back = 0;
+  try { past = JSON.parse(sessionStorage.getItem('ra-past') || '[]'); } catch (e) {}
+  var enter = function () {
+    var q = input.value.trim(), w = q.toLowerCase().split(/\s+/);
+    if (!q) return;
+    past = [q].concat(past.filter(function (p) { return p !== q; })).slice(0, 20);
+    try { sessionStorage.setItem('ra-past', JSON.stringify(past)); } catch (e) {}
+    back = 0;
+    turn++;
+    /* cd to a folder opens the file browser; cd to a page name is handled by the list */
+    if (w[0] === 'cd' && (w.length === 1 || /^(\/mnt(\/|$)|\.|~)/.test(w[1]) || !items.length)) {
+      var to = w.length === 1 ? here : full(q.replace(/^\S+\s+/, ''));
+      ask({cmd: 'ls', path: to}, function (d) { stay(d.path); location.href = '/Main/Browse?dir=' + encodeURIComponent(d.path).replace(/%2F/g, '/'); });
+      return;
+    }
+    if (Object.prototype.hasOwnProperty.call(words, w[0])) { words[w[0]](w, q); input.value = ''; draw(); return; }
+    if (items[at]) { items[at].run(); return; }
+    if (!boxes && !failed) return say(['Still reading the container list. Try again in a second.']);
+    say([failed ? "Couldn't read the container list. Refresh the page and try again." : w[0] + ': not found. Type help to see what works.']);
+  };
+  input.addEventListener('input', function () { back = 0; turn++; say([]); draw(); });
+  input.addEventListener('keydown', function (e) {
+    var n = Math.min(items.length, 8);
+    e.stopPropagation();
+    if (e.key === 'Escape') { e.preventDefault(); close(true); }
+    else if (e.key === 'Enter') { e.preventDefault(); enter(); }
+    else if (e.key === 'Tab') { if (items[at] && !e.shiftKey) { e.preventDefault(); input.value = items[at].fill; draw(); } }
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n && !back) { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; mark(); }
+    else if (e.key === 'ArrowUp' || (e.key === 'ArrowDown' && back)) {
+      e.preventDefault();
+      back = Math.max(0, Math.min(past.length, back + (e.key === 'ArrowUp' ? 1 : -1)));
+      input.value = back ? past[back - 1] : '';
+      draw();
+    }
+  });
+
+  var opener = null;
+  var show = function (from) {
+    var head = document.getElementById('header'), box = document.getElementById('ra-word');
+    var low = Math.max(box && box.offsetWidth ? box.getBoundingClientRect().bottom : head ? head.getBoundingClientRect().bottom : 0, 0);
+    opener = from || null;
+    panel.style.top = low + 6 + 'px';
+    panel.hidden = false;
+    input.value = '';
+    turn++;
+    say(['Type a container or page name, or a command like ls. "help" lists everything.']);
+    load();
+    draw();
+    input.focus();
+  };
+  var line = document.querySelector('#ra-word button');
+  if (line) line.addEventListener('click', function (e) { e.stopPropagation(); if (panel.hidden) show(line); else close(true); });
+  document.addEventListener('mousedown', function (e) { if (!panel.hidden && !panel.contains(e.target) && !(line && line.contains(e.target))) close(); });
+  /* the ` key opens it from anywhere, except while typing somewhere */
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (e.key !== '`' || e.ctrlKey || e.metaKey || e.altKey || !panel.hidden) return;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || (t.closest && t.closest('.ace_editor,.CodeMirror,.xterm')))) return;
+    e.preventDefault();
+    show();
+  });
+});
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/login.inc">
+<INLINE><![CDATA[
+<?
+// Root Access: look of the login page only. The form, its fields and how it signs in are Unraid's own.
+$raCfg = @parse_ini_file('/boot/config/plugins/root.access/root.access.cfg') ?: [];
+if (($raCfg['ENABLE'] ?? 'yes') == 'yes' && ($raCfg['LOGIN'] ?? 'yes') == 'yes' && !is_file('/boot/config/plugins/root.access/off')):
+  $raFont = function($name) {$data = @file_get_contents("/usr/local/emhttp/plugins/root.access/$name.woff2"); return $data ? base64_encode($data) : '';};
+  $raPace = ['slow' => 1.75, 'fast' => .55][$raCfg['SPEED'] ?? ''] ?? 1;
+  // header text, with anything special escaped for use inside the style below
+  $raText = trim($raCfg['TEXT'] ?? '') ?: 'ROOT ACCESS';
+  $raSize = max(15, min(38, intdiv(38*12, max(1, preg_match_all('/./su', $raText)))));
+  $raText = preg_replace_callback('/[^A-Za-z0-9 \x80-\xff]/', fn($m) => '\\'.dechex(ord($m[0])).' ', $raText);
+  @include_once '/usr/local/emhttp/plugins/root.access/icons.php';
+  $raIcon = $raCfg['ICON'] ?? 'root';
+  $raMark = '';
+  if ($raIcon != 'none' && function_exists('ra_icon')) {
+    $raPic = $raIcon == 'custom' && ra_custom() ? @file_get_contents(ra_custom()) : '';
+    $raMark = $raPic ? 'data:image/png;base64,'.base64_encode($raPic) : 'data:image/svg+xml;base64,'.base64_encode(ra_icon($raIcon));
+    $raSize = min($raSize, max(14, intdiv(32*12, max(11, preg_match_all('/./su', trim($raCfg['TEXT'] ?? '') ?: 'ROOT ACCESS')))));
+  }
+  $raCyan = ($raCfg['COLOR'] ?? 'green') == 'cyan';
+?>
+<style>
+@font-face{font-family:ra-mono;src:url(data:font/woff2;base64,<?=$raFont('mono')?>) format("woff2")}
+@font-face{font-family:ra-display;src:url(data:font/woff2;base64,<?=$raFont('display')?>) format("woff2")}
+body{min-height:100vh;color:#d3f3f5;font-family:ra-mono,monospace;background:linear-gradient(#37e6ff0b 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,#37e6ff0b 1px,transparent 1px) 0 0/40px 40px,#02070a}
+#ra-rain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.55}
+#login{background:#041318f5;border:1px solid #37e6ff;border-radius:0;box-shadow:0 0 44px #37e6ff40}
+#login .logo{height:auto;border-radius:0;border-bottom:1px solid #1f6475}
+.angle:after{display:none}
+#login .wordmark{padding:1.4rem 2rem}
+#login .wordmark svg{display:none}
+#login .wordmark::before{content:"<?=$raText?>";display:block;font:700 <?=$raSize?>px/1 ra-display,sans-serif;letter-spacing:.05em;color:#eaffff;text-shadow:0 0 16px #37e6ffb3}
+<?if ($raMark):?>
+#login .wordmark{padding-top:1rem;padding-bottom:1rem}
+#login .wordmark::before{display:flex;align-items:center;min-height:68px;padding-left:84px;background:url(<?=$raMark?>) left center/68px 68px no-repeat}
+<?endif;?>
+h1{font-family:ra-mono,monospace;font-weight:400;font-size:1.25em;color:<?=$raCyan ? '#6fe9f9' : '#7dffb0'?>}
+h1::before{content:"login: "}
+h2{font-weight:400;font-size:.95em;color:#8fb9bf}
+#login .case{color:#9beef7}
+#login input[type=text],#login input[type=password]{font-family:ra-mono,monospace;font-size:16px;color:#eaffff;background:#02070a;border:1px solid #37e6ff80}
+#login input::placeholder{color:#8fb9bf}
+#login input[type=text]:focus,#login input[type=password]:focus{border-color:#37e6ff;box-shadow:0 0 14px #37e6ff59}
+#login .button{font-family:ra-display,sans-serif;color:#9beef7;background:none;border:1px solid #37e6ff}
+#login .button:hover,#login .button:focus-visible{color:#021014;background:#37e6ff;box-shadow:0 0 18px #37e6ff80}
+#login a{color:#6fe9f9;font-weight:400;letter-spacing:1px}
+#login a:hover{color:#fff}
+#login .error{color:#ff8a95}
+@media(max-width:500px){#login{min-height:100vh;box-sizing:border-box}#login .wordmark::before{font-size:<?=min(32,$raSize)?>px}}
+</style>
+<script>
+window.addEventListener('load', function () {
+  try {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var c = document.createElement('canvas'), g = c.getContext('2d'), d = [], z = 17, s = '0123456789ABCDEF<>/|:;+*=#$', ink = <?=$raCyan ? "['#1fa9c0','#eaffff']" : "['#22c96a','#d8ffe8']"?>;
+    c.id = 'ra-rain';
+    c.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(c);
+    var fit = function () { c.width = innerWidth; c.height = innerHeight; d = []; for (var i = 0; i * z < c.width; i++) d.push(-Math.floor(Math.random() * c.height / z)); };
+    fit();
+    addEventListener('resize', fit);
+    setInterval(function () {
+      if (document.hidden) return;
+      g.fillStyle = 'rgba(2,7,10,.1)';
+      g.fillRect(0, 0, c.width, c.height);
+      g.font = '15px ra-mono,monospace';
+      for (var i = 0; i < d.length; i++) {
+        g.fillStyle = Math.random() > .92 ? ink[1] : ink[0];
+        g.fillText(s[Math.floor(Math.random() * s.length)], i * z, d[i] * z);
+        d[i] = d[i] * z > c.height && Math.random() > .96 ? 0 : d[i] + 1;
+      }
+    }, 75 * <?=$raPace?>);
+  } catch (e) {}
+});
+</script>
+<?endif;?>
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/OFL-mono.txt">
+<INLINE><![CDATA[
+Copyright (c) 2012, Carrois Type Design, Ralph du Carrois (www.carrois.com post@carrois.com), with Reserved Font Name 'Share'
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/OFL-display.txt">
+<INLINE><![CDATA[
+Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-LightItalic.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-Regular.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-Italic.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-Medium.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-MediumItalic.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-SemiBold.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-SemiBoldItalic.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-Bold.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-BoldItalic.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+]]></INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/images/root.access.png" Type="base64">
+<INLINE>
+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
+</INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/mono.woff2" Type="base64">
+<INLINE>
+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
+</INLINE>
+</FILE>
+
+<FILE Name="/usr/local/emhttp/plugins/root.access/display.woff2" Type="base64">
+<INLINE>
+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
+</INLINE>
+</FILE>
+
+<FILE Run="/bin/bash">
+<INLINE>
+cp /usr/local/emhttp/plugins/root.access/images/root.access.png /usr/local/emhttp/plugins/root.access/icons/
+[ -f /boot/config/plugins/root.access/icon.png ] &amp;&amp; cp /boot/config/plugins/root.access/icon.png /usr/local/emhttp/plugins/root.access/custom.png
+find /usr/local/emhttp/plugins/root.access -type f -exec chmod 0644 {} +
+# login page: one line that loads our look. Undone if the page would not pass a syntax check.
+L=/usr/local/emhttp/plugins/dynamix/include/.login.php
+if [ -f "$L" ]; then
+  sed -i '/root[.]access[/]login[.]inc/d' "$L"
+  if [ "$(grep -c '^&lt;/head>$' "$L")" = 1 ] &amp;&amp; php -l /usr/local/emhttp/plugins/root.access/login.inc &gt;/dev/null 2&gt;&amp;1; then
+    cp -p "$L" /tmp/ra-login.bak
+    sed -i '/^&lt;\/head>$/i &lt;?php @include "/usr/local/emhttp/plugins/root.access/login.inc"; ?&gt;' "$L"
+    php -l "$L" &gt;/dev/null 2&gt;&amp;1 || cp -p /tmp/ra-login.bak "$L"
+    rm -f /tmp/ra-login.bak
+  fi
+fi
+echo ""
+echo "Root Access is installed. Refresh the page to see it."
+echo "Settings: Settings, User Preferences, Root Access"
+echo ""
+</INLINE>
+</FILE>
+
+<FILE Run="/bin/bash" Method="remove">
+<INLINE>
+sed -i '/root[.]access[/]login[.]inc/d' /usr/local/emhttp/plugins/dynamix/include/.login.php
+rm -rf /usr/local/emhttp/plugins/root.access /boot/config/plugins/root.access
+echo ""
+echo "Root Access is removed. Refresh the page to go back to the normal look."
+echo ""
+</INLINE>
+</FILE>
+
+</PLUGIN>
